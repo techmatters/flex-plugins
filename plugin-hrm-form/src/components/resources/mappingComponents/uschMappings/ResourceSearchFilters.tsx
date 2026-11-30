@@ -47,7 +47,7 @@ const ResourceSearchFilters: React.FC<{}> = () => {
   const dispatch = useDispatch();
   const searchAsyncDispatch = asyncDispatch<AnyAction>(dispatch);
   const { loadReferenceActionFunction } = getFilterSelectionState();
-  const { enable_category_filters: enableCategoryFilters } = getAseloFeatureFlags();
+  const { enable_usch_resource_category_filters: enableCategoryFilters } = getAseloFeatureFlags();
 
   const { referenceLocations, filterOptions, parameters } = useSelector(
     (state: RootState) => state[namespace][referrableResourcesBase].search,

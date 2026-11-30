@@ -65,7 +65,7 @@ const mockCategoryFiltersFlag = (enabled: boolean) =>
   (getAseloFeatureFlags as jest.Mock).mockReturnValue({
     ...baseMockConfig.featureFlags,
     // eslint-disable-next-line camelcase
-    enable_category_filters: enabled,
+    enable_usch_resource_category_filters: enabled,
   });
 
 beforeEach(() => {
