@@ -40,30 +40,19 @@ const renderFilter = (selectedValues: string[] = [], { loading = false }: { load
   return onChange;
 };
 
-const toggleButton = () => screen.getByRole('button', { name: /^Resources-Search-categories/ });
-const searchBox = () => screen.getByRole('textbox');
-const searchFor = (searchTerm: string) => {
-  fireEvent.click(toggleButton());
-  fireEvent.change(searchBox(), { target: { value: searchTerm } });
-};
+const header = () => screen.getByText('Resources-Search-categories').parentElement;
 
 describe('USCH CategoriesFilter', () => {
-  test('starts collapsed', () => {
-    renderFilter();
-
-    expect(toggleButton()).toHaveAttribute('aria-expanded', 'false');
-  });
-
   test('header shows how many categories are selected', () => {
     renderFilter(['Food', 'Housing']);
 
-    expect(toggleButton()).toHaveTextContent('Resources-Search-categories-SelectedCount:2');
+    expect(header()).toHaveTextContent('Resources-Search-categories-SelectedCount:2');
   });
 
   test('header does not show a count when no categories are selected', () => {
     renderFilter();
 
-    expect(toggleButton()).not.toHaveTextContent('Resources-Search-categories-SelectedCount');
+    expect(header()).not.toHaveTextContent('Resources-Search-categories-SelectedCount');
   });
 
   test('shows a spinner while the categories are loading', () => {
@@ -78,43 +67,15 @@ describe('USCH CategoriesFilter', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
-  test('clicking the header expands it, clicking again collapses it', () => {
-    renderFilter();
-
-    fireEvent.click(toggleButton());
-    expect(toggleButton()).toHaveAttribute('aria-expanded', 'true');
-
-    fireEvent.click(toggleButton());
-    expect(toggleButton()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('clicking the header does not expand it while the categories are loading', () => {
-    renderFilter([], { loading: true });
-
-    fireEvent.click(toggleButton());
-    expect(toggleButton()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('shows every category when there is no search term', () => {
+  test('shows every category', () => {
     renderFilter();
 
     options.forEach(({ label }) => expect(screen.getByLabelText(label)).toBeInTheDocument());
   });
 
-  test('typing a search term only shows the categories that contain it, ignoring case', () => {
-    renderFilter();
-
-    searchFor('fOoD');
-
-    expect(screen.getByLabelText('Food')).toBeInTheDocument();
-    expect(screen.getByLabelText('Food Banks')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Housing')).not.toBeInTheDocument();
-  });
-
-  test('selecting a visible category keeps selections that are hidden by the search term', () => {
+  test('selecting a category adds it to the existing selections', () => {
     const onChange = renderFilter(['Housing']);
 
-    searchFor('food');
     fireEvent.click(screen.getByLabelText('Food'));
 
     expect(onChange).toHaveBeenCalledWith(['Housing', 'Food']);

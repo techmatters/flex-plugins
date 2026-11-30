@@ -556,7 +556,6 @@
   "Resources-Search-howServiceIsOffered": "How is this service offered?",
   "Resources-Search-feeStructure": "Fee Structure",
   "Resources-Search-categories": "Categories",
-  "Resources-Search-categories-SearchLabel": "Find a category",
   "Resources-Search-categories-SelectedCount": "({{count}} selected)",
   "Resources-Search-categories-Loading": "Loading categories",
   "Resources-Search-targetPopulations": "Target Populations",
