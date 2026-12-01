@@ -136,5 +136,11 @@ locals {
 
     hrm_transcript_retention_days_override = 60
     hrm_index_transcripts_for_search       = true
+
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name      = "NAMI (USNM)"
+      import_existing = true
+    }
   }
 }

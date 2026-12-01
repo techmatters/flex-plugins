@@ -64,5 +64,11 @@ locals {
     lex_v2_bot_languages = {
        en_NZ : ["pre_survey", "pre_survey_ig","counsel_check"]
     }
+
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name      = "Youthline (NZ)"
+      import_existing = true
+    }
   }
 }

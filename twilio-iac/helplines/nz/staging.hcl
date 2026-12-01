@@ -103,5 +103,14 @@ locals {
       recording_url                    = "https://<place_holder>.mp3"
 
     }
+
+    # Okta SAML app for this environment (okta-app stage). See twilio-iac/docs/okta.md
+    okta_app = {
+      import_existing = true
+      extra_attribute_statements = [
+        { name = "subscribedTaskQueues", legacy = "user.subscribedTaskQueues", federated = "user.profile.subscribedTaskQueues" },
+        { name = "location", legacy = "user.division", federated = "user.profile.division" },
+      ]
+    }
   }
 }

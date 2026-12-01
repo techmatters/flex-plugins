@@ -116,6 +116,7 @@ read by the Terraform module and by the scripts.
 | `channel.default.capacity` | `user.maxMessageCapacity` | yes |
 | `labels.stringarray` | `user.labels` | optional (`optional_attribute_sets = ["labels"]`) |
 | `team` | `user.labels` | optional (`optional_attribute_sets = ["team"]`) |
+| `waitingForSpecificTask.boolean` | `user.waitingForSpecificTask` | yes (takeovers; always last, after the optional ones) |
 
 Helpline-specific attributes (e.g. `location`, `counselorLanguage`) go in
 `okta_app.extra_attribute_statements`. The module rejects names with leading or trailing spaces.

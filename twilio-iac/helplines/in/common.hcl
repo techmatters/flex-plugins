@@ -51,5 +51,16 @@ locals {
 
 
     phone_numbers = {}
+
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name      = "Meri Trustline (IN)"
+      app_name        = "MERI Trustline"
+      group_rule = {
+        name          = "RATI (IN)"
+        email_domains = ["@ratifoundation.org"]
+      }
+      import_existing = true
+    }
   }
 }

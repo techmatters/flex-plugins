@@ -57,5 +57,11 @@ locals {
       survey : "Survey"
     }
 
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name      = "YONECO (MW)"
+      app_name        = "YONECO"
+      import_existing = true
+    }
   }
 }

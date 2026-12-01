@@ -62,6 +62,12 @@
       "namespace": "basic",
       "legacy": "user.labels",
       "federated": "user.profile.labels"
+    },
+    {
+      "name": "waitingForSpecificTask.boolean",
+      "namespace": "basic",
+      "legacy": "user.waitingForSpecificTask",
+      "federated": "user.profile.waitingForSpecificTask"
     }
   ]
 }
