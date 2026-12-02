@@ -13,7 +13,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { AnyAction } from 'redux';
 import { Template } from '@twilio/flex-ui';
@@ -34,7 +34,9 @@ import {
   USCHReferenceLocationList,
 } from '../../../../states/resources/filterSelectionState/usch';
 import asyncDispatch from '../../../../states/asyncDispatch';
+import { getAseloFeatureFlags } from '../../../../hrmConfig';
 import { getFilterSelectionState } from '..';
+import CategoriesFilter from './CategoriesFilter';
 
 const NO_LOCATION_SELECTED = '__NO_LOCATION_SELECTED__';
 
@@ -45,14 +47,16 @@ const ResourceSearchFilters: React.FC<{}> = () => {
   const dispatch = useDispatch();
   const searchAsyncDispatch = asyncDispatch<AnyAction>(dispatch);
   const { loadReferenceActionFunction } = getFilterSelectionState();
+  const { enable_usch_resource_category_filters: enableCategoryFilters } = getAseloFeatureFlags();
 
   const { referenceLocations, filterOptions, parameters } = useSelector(
     (state: RootState) => state[namespace][referrableResourcesBase].search,
   );
-  const { country, province, city } = (filterOptions || {}) as USCHFilterOptions;
+  const { country, province, city, categories } = (filterOptions || {}) as USCHFilterOptions;
   const filterSelections: USCHFilterSelections = useSelector(selectFilterSelections);
+  const [categoriesLoading, setCategoriesLoading] = useState(() => !referenceLocations.categoryOptions?.length);
 
-  const updateFilterSelection = (filterName: FilterName, filterValue: string | number | boolean | string[]) => {
+  const updateFilterSelection = (filterName: FilterName, filterValue: string | string[] | undefined) => {
     let reduxFilterValue = filterValue;
     if (filterName === 'country' || filterName === 'province' || filterName === 'city') {
       reduxFilterValue = filterValue === NO_LOCATION_SELECTED ? undefined : filterValue;
@@ -62,27 +66,25 @@ const ResourceSearchFilters: React.FC<{}> = () => {
 
   useEffect(() => {
     const loadReferenceLocations = (referenceLocations: ReferenceLocationState) => {
-      if (!referenceLocations.countryOptions?.length) {
-        searchAsyncDispatch(
-          loadReferenceLocationsAsyncAction({
-            loadReferenceActionFunction: loadReferenceActionFunction(USCHReferenceLocationList.Country),
-          }),
-        );
+      const loadedOptionsByList: [USCHReferenceLocationList, FilterOption[] | undefined][] = [
+        [USCHReferenceLocationList.Country, referenceLocations.countryOptions],
+        [USCHReferenceLocationList.Provinces, referenceLocations.provinceOptions],
+        [USCHReferenceLocationList.Cities, referenceLocations.cityOptions],
+      ];
+      if (enableCategoryFilters) {
+        loadedOptionsByList.push([USCHReferenceLocationList.Categories, referenceLocations.categoryOptions]);
       }
-      if (!referenceLocations.provinceOptions?.length) {
-        searchAsyncDispatch(
-          loadReferenceLocationsAsyncAction({
-            loadReferenceActionFunction: loadReferenceActionFunction(USCHReferenceLocationList.Provinces),
-          }),
-        );
-      }
-      if (!referenceLocations.cityOptions?.length) {
-        searchAsyncDispatch(
-          loadReferenceLocationsAsyncAction({
-            loadReferenceActionFunction: loadReferenceActionFunction(USCHReferenceLocationList.Cities),
-          }),
-        );
-      }
+      loadedOptionsByList
+        .filter(([, loadedOptions]) => !loadedOptions?.length)
+        .forEach(async ([list]) => {
+          // asyncDispatch settles once the list is loaded or has failed, it never throws
+          await searchAsyncDispatch(
+            loadReferenceLocationsAsyncAction({ loadReferenceActionFunction: loadReferenceActionFunction(list) }),
+          );
+          if (list === USCHReferenceLocationList.Categories) {
+            setCategoriesLoading(false);
+          }
+        });
     };
 
     loadReferenceLocations(referenceLocations);
@@ -165,6 +167,14 @@ const ResourceSearchFilters: React.FC<{}> = () => {
           </Column>
         </Row>
       </ResourcesSearchFormSettingBox>
+      {enableCategoryFilters && (
+        <CategoriesFilter
+          loading={categoriesLoading}
+          options={categories || []}
+          selectedValues={filterSelections.categories ?? []}
+          onChange={selectedValues => updateFilterSelection('categories', selectedValues)}
+        />
+      )}
     </Column>
   );
 };
