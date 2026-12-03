@@ -69,7 +69,9 @@ resource "datadog_monitor" "nr_of_executions_threshold" {
 # one of them.
 #
 # How it fits together (buckets, Reference Tables and the global pipeline are set up outside this repo):
-#   s3://<bucket>/helpline-tags/<folder>/<code>_<env>.csv  this helpline's rows (other applies read them)
+#   s3://<bucket>/helpline-tags/<folder>/<code>_<environment>.csv
+#                                                          this helpline's rows, e.g. usnm_production.csv
+#                                                          (other applies read them)
 #   s3://<bucket>/<merged file>                            every helpline's rows merged; the Datadog
 #                                                          Reference Table syncs from it (~every 5 minutes)
 #   folder / merged file / Reference Table per table:
@@ -81,13 +83,13 @@ resource "datadog_monitor" "nr_of_executions_threshold" {
 #
 # Tables (the global pipeline maps the columns to the attributes the dashboards and monitors use):
 #   accounts      account_sid, short_code (-> account_short_code, e.g. USNM), env (-> account_env, e.g. PROD)
-#   studio_flows  flow_sid, short_code, env, flow_name (-> flow_name, <code>_<env>_<flow key>, e.g. usnm_prod_sms)
+#   studio_flows  flow_sid, short_code, env, flow_name (-> flow_name, <code>_<environment>_<flow key>, e.g. usnm_production_sms)
 locals {
   datadog_tagging_enabled = var.twilio_account_sid != "" && var.datadog_tags_bucket != ""
   datadog_tags_prefix     = "helpline-tags"
-  datadog_tags_own_file   = "${lower(var.short_helpline)}_${lower(var.short_environment)}.csv"
+  datadog_tags_own_file   = "${lower(var.short_helpline)}_${var.environment}.csv"
 
-  datadog_flow_prefix = "${lower(var.short_helpline)}_${lower(var.short_environment)}"
+  datadog_flow_prefix = "${lower(var.short_helpline)}_${var.environment}"
   datadog_flow_labels = merge(
     { for channel, config in var.channel_studio_flow_sids : config.flow_sid => "${local.datadog_flow_prefix}_${channel}" if config.flow_sid != "" },
     { for name, flow_sid in var.studio_flow_sids : flow_sid => "${local.datadog_flow_prefix}_${name}" if flow_sid != "" }

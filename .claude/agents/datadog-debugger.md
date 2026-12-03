@@ -41,7 +41,7 @@ Structured Twilio Event Streams (CloudEvents). Every event carries:
 | `@account_env` | `PROD`, `STG`, `DEV` (`MISSING_ENV` = unmapped account; `MISSING ENV` before 2026-11-10) |
 | `@type` | Event type (see below) |
 | `@data.account_sid` | Twilio account SID |
-| `@flow_name` | `<code>_<env>_<flow>`. `MISSING_FLOW_NAME` = flow SID not in `aselo_twilio_studio_flows` (`flow_name_missing` before 2026-11-10); `@data.flow_sid` always works |
+| `@flow_name` | `<code>_<environment>_<flow>` (e.g. `usnm_production_sms`; `usnm_prod_sms` for helplines not yet applied since the change). `MISSING_FLOW_NAME` = flow SID not in `aselo_twilio_studio_flows` (`flow_name_missing` before 2026-11-10); `@data.flow_sid` always works |
 
 **Studio step events** — `@type:com.twilio.studio.flow.step.ended`
 

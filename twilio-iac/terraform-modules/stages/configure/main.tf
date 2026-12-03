@@ -115,6 +115,7 @@ module "datadog" {
   datadog_tags_bucket       = "${var.datadog_tags_bucket_prefix}-${var.environment}"
   short_helpline    = upper(var.short_helpline)
   short_environment = var.short_environment
+  environment       = var.environment
   channel_studio_flow_sids = module.channel.channel_studio_flows_sids
   studio_flow_sids         = module.studio_flow.studio_flows_sids
   twilio_account_sid       = nonsensitive(local.secrets.twilio_account_sid)

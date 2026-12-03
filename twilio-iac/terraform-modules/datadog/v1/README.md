@@ -27,8 +27,8 @@ What it looks like: the changed SIDs of A show `MISSING_ACCOUNT_SHORT_CODE` / `M
 
 What it does **not** affect:
 
-- Each helpline's own file (`helpline-tags/<folder>/<code>_<env>.csv`): every helpline writes only its
-  own key, so those are always right.
+- Each helpline's own file (`helpline-tags/<folder>/<code>_<environment>.csv`): every helpline writes
+  only its own key, so those are always right.
 - Other environments: each environment has its own bucket and merged files.
 
 It fixes itself: the next configure apply of **any** helpline in that environment rebuilds the merged
@@ -62,7 +62,9 @@ edited.
 
 - A helpline's SIDs are only written by its own configure apply. Until a helpline applies with this
   module, its rows come from the seed files (`_seed.csv`, a snapshot of the old hand-kept lists from
-  2026-11-09); SIDs that changed after that show `MISSING_*`.
+  2026-11-09); SIDs that changed after that show `MISSING_*`. Seed flow names use the old short
+  environment (`usnm_prod_sms`); a helpline's apply replaces them with the full name
+  (`usnm_production_sms`), so until every helpline has applied, `@flow_name` has both forms.
 - Rows in the seed files are never removed automatically. A helpline's apply overrides its SIDs, but
   a SID that only exists in the seed (for example a flow deleted since) stays in the table. Harmless,
   but clean the seed files by hand from time to time.
@@ -97,8 +99,8 @@ anything they depend on). Review the whole plan.
 ## 9. Plain CSV, no quoting
 
 Values are joined with commas without quoting. Short codes, environments and flow names
-(`<code>_<env>_<flow key>`) never contain commas or line breaks today; a value that did would break the
-row and the Reference Table sync.
+(`<code>_<environment>_<flow key>`) never contain commas or line breaks today; a value that did would
+break the row and the Reference Table sync.
 
 ## 10. Parts that live outside this repo
 

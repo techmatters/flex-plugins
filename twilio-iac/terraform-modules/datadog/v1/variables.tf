@@ -3,6 +3,11 @@ variable "short_environment" {
   type        = string
 }
 
+variable "environment" {
+  description = "Full lower case environment name: 'production', 'staging' or 'development'"
+  type        = string
+}
+
 variable "short_helpline" {
   description = "Short (usually 2 letter) upper case code for helpline"
   type        = string
