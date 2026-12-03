@@ -53,9 +53,9 @@ const resource: ReferrableResource = {
 describe('NAMI resource attributes', () => {
   test('extracts direct and nested NAMI attributes for the detail view', () => {
     expect(convertNAMIResourceAttributes(resource.attributes)).toStrictEqual([
-      { key: 'description', label: 'Description', value: 'Resource description' },
-      { key: 'website', label: 'Website', value: 'https://example.org' },
-      { key: 'topic', label: 'Topic', value: 'Crisis support' },
+      { key: 'description', label: 'Resources-View-Description', value: 'Resource description' },
+      { key: 'website', label: 'Resources-View-Website', value: 'https://example.org' },
+      { key: 'topic', label: 'Resources-View-Topic', value: 'Crisis support' },
     ]);
   });
 
@@ -72,9 +72,9 @@ describe('NAMI resource attributes', () => {
   test('shows all mapped attribute groups on the resource detail page', () => {
     render(<NAMIResourceViewAttributes resource={resource} />);
 
-    expect(screen.getByText('Description')).toBeInTheDocument();
-    expect(screen.getByText('Website')).toBeInTheDocument();
-    expect(screen.getByText('Topic')).toBeInTheDocument();
+    expect(screen.getByText('Resources-View-Description')).toBeInTheDocument();
+    expect(screen.getByText('Resources-View-Website')).toBeInTheDocument();
+    expect(screen.getByText('Resources-View-Topic')).toBeInTheDocument();
     expect(screen.getByText('Crisis support')).toBeInTheDocument();
   });
 });

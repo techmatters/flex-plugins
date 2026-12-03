@@ -18,20 +18,33 @@ import type { Attributes, ReferrableResource } from '../../../../services/Resour
 import { getAttributeDataFromList } from '../extractors';
 
 const fieldLabels: Record<string, string> = {
-  additionalInfo: 'Additional Information',
-  chatLink: 'Chat Link',
-  mentalHealthConcern: 'Mental Health Concern',
-  mentalHealthDiagnosis: 'Mental Health Diagnosis',
-  contentType: 'Content Type',
-  postTag: 'Post Tag',
+  description: 'Resources-View-Description',
+  website: 'Resources-View-Website',
+  address: 'Resources-View-Address',
+  phone: 'Resources-View-Phone',
+  chatLink: 'Resources-View-ChatLink',
+  email: 'Resources-View-Email',
+  additionalInfo: 'Resources-View-AdditionalInfo',
+  category: 'Resources-View-Category',
+  subcategory: 'Resources-View-Subcategory',
+  aselo: 'Resources-View-Aselo',
+  language: 'Resources-View-Language',
+  source: 'Resources-View-Source',
+  topic: 'Resources-View-Topic',
+  mentalHealthConcern: 'Resources-View-MentalHealthConcern',
+  mentalHealthDiagnosis: 'Resources-View-MentalHealthDiagnosis',
+  audience: 'Resources-View-Audience',
+  contentType: 'Resources-View-ContentType',
+  postTag: 'Resources-View-PostTag',
 };
 
 const labelFor = (key: string) =>
   fieldLabels[key] ??
-  key
+  `Resources-View-${key
     .replace(/[a-z][A-Z]/g, match => `${match[0]} ${match[1]}`)
     .replace(/[-_]/g, ' ')
-    .replace(/\b\w/g, character => character.toUpperCase());
+    .replace(/\b\w/g, character => character.toUpperCase())
+    .replaceAll(' ', '')}`;
 
 const readValues = (value: Attributes[string], language: string): string[] => {
   if (Array.isArray(value)) {
