@@ -116,8 +116,6 @@ locals {
       import_existing         = true
       label                   = "STG_Childhelp (USCH)"
       optional_attribute_sets = ["labels", "team"]
-      # UI Test Workers: test accounts used for staging UI tests, assigned on top of the standard groups
-      tech_matters_groups = ["Tech Matters - Staff", "Tech Matters - Test Accounts", "UI Test Workers"]
     }
  }
 }
