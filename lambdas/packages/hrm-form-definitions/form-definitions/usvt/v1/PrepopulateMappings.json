@@ -1,18 +1,20 @@
 {
   "formSelector": {
     "selectorType": "staticSelector",
+    "callType": "Child calling about self",
     "parameter": {
-      "availableTabs": ["ChildInformationTab"],
-      "callType": "Child calling about self"
+      "availableTabs": [
+        "ChildInformationTab"
+      ]
     }
   },
-  "survey":{
+  "survey": {
     "role": "ChildInformationTab.role",
     "town": "ChildInformationTab.town",
     "howHeardAboutUs": "ChildInformationTab.howHeardAboutUs",
     "menuOption": "ChildInformationTab.menuOption"
   },
-  "preEngagement":{
+  "preEngagement": {
     "email": "ChildInformationTab.email"
   }
 }

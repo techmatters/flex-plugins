@@ -1,12 +1,11 @@
 {
   "contact": {
-    "callerInformation": {
-    },
+    "callerInformation": {},
     "childInformation": {
       "splitFormAt": 6
     },
     "caseInformation": {
-      "splitFormAt": 11
+      "splitFormAt": 1
     }
   },
   "case": {
@@ -38,14 +37,13 @@
           "referredTo"
         ],
         "layout": {
-            "referredTo": {}
+          "referredTo": {}
         },
         "splitFormAt": 2,
         "printOrder": 4,
         "caseHomeLocation": "timeline"
       },
       "document": {
-        "splitFormAt": 1,
         "caseHomeOrder": 5,
         "printFormat": "hidden",
         "previewFields": [
@@ -67,13 +65,16 @@
             "labelTemplateCode": "Case-DocumentComments",
             "widthRatio": 2
           }
-        }
+        },
+        "splitFormAt": 1
       },
       "note": {
         "printOrder": 6,
         "caseHomeLocation": "timeline",
         "printFormat": "list",
-        "previewFields": ["note"],
+        "previewFields": [
+          "note"
+        ],
         "layout": {
           "note": {}
         }

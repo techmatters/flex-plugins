@@ -3,32 +3,18 @@
     "CallType-child": "Client calling about self",
     "CallType-caller": "Someone calling about a client",
     "ConnectDialog-Child": "Copy client information from this record to new contact?",
-      
     "CaseHeader-CopyChildInfo": "Copy Client Information into Current Contact",
-   
-    
     "CaseSection-BottomBar-SaveAndAddAnother/familySupport": "Save and Add Another Family Support Program",
     "CaseSection-BottomBar-Save/familySupport": "Save Family Support Program",
-
     "TabbedForms-AddChildInfoTab": "Client",
-
     "TabbedForms-ReportsChildLink": "Create link for client",
- 
     "Case-CaseDetailsChildName": "Client Name",
-
     "Case-SectionList-Title/familySupport": "Family Support Program",
-
     "Case-SectionList-Add/familySupport": "Family Support Program",
-
-
     "CaseSection-Add/familySupport": "Add Family Support Program",
-
     "CaseSection-Edit/familySupport": "Edit Family Support Program",
-
     "Case-SectionList-NoItems/familySupport": "No Family Support Program Listed",
-
     "CaseSection-View-Title/familySupport": "View Family Support Program",
-
     "Case-ChildIsAtRisk": "Client is at risk",
     "CaseList-THChildName": "Case Name",
     "CallerForm-RelationshipToChild": "Relationship to Client",
@@ -38,7 +24,6 @@
     "ContactDetails-GeneralDetails-WouldRecommend": "Would the client recommend us to a friend?",
     "SectionName-ChildInformation": "Client Information {{sectionNo}} of {{sectionCount}}",
     "Contact-EditChild": "Edit Client Information",
-
     "CallSummary-Counselor": "Coordinator: ",
     "GeneralizedSearchForm-Counselor": "Coordinator",
     "SearchForm-Counselor": "Coordinator",
@@ -61,6 +46,10 @@
     "Conference-Wrapping-HangupBy/Consult": "Call Ended by Consulting Coordinator",
     "TeamsView-Counsellor": "coordinator",
     "TeamsView-Counsellors": "coordinators",
-    "Counsellor": "Coordinator"
+    "Counsellor": "Coordinator",
+    "Case-PerpetratorRelationship": "Relationship to client: ",
+    "ContactDetails-GeneralDetails-ChildHearAboutUs": "How did the client hear about us?",
+    "Resources-View-PrivateInformationWarning": "This information is private. Do not share with client.",
+    "TakeOver-Confirm-Content": "This conversation will be transferred to you. The original coordinator will be removed."
   }
 }
