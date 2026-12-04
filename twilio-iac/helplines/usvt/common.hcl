@@ -49,5 +49,13 @@ locals {
         "friendly_name"  = "E2E Test Queue"
       }
     }
+
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name      = "PCAVT (USVT)"
+      app_name        = "PCAVT"
+      group_rule      = { email_domains = ["pcavt.org"] }
+      import_existing = true
+    }
   }
 }
