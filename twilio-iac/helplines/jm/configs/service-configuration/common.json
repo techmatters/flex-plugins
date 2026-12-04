@@ -12,7 +12,11 @@
             "enable_lex": true,
             "enable_llm_summary": true,
             "enable_lex_v2": true,
-            "enable_configurable_max_categories": true
+            "enable_configurable_max_categories": true,
+            "use_twilio_lambda_adjust_capacity": true,
+          "use_twilio_lambda_transfers": true,
+          "use_twilio_lambda_janitor": true,
+          "use_twilio_lambda_to_transition_participants": true
         },
         "helplineLanguage": "en-JM",
         "permissionConfig": "jm"
