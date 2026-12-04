@@ -277,53 +277,59 @@
     },
     {
       "type": "select",
-      "name": "advocateService",
-      "label": "Do you have questions about resources or making a report?",
-      "required": false,
-      "defaultValue": "No",
+      "name": "preferredLanguage",
+      "label": "What is your preferred language?",
+      "required": true,
+      "defaultValue": "",
       "options": [
         {
           "value": "",
           "label": ""
         },
         {
-          "value": "Yes",
-          "label": "Yes"
+          "value": "English",
+          "label": "English"
         },
         {
-          "value": "No",
-          "label": "No"
+          "value": "Spanish",
+          "label": "Spanish"
+        },
+        {
+          "value": "Other",
+          "label": "Other"
         }
       ]
     },
     {
-      "name": "preferredLanguage",
-      "label": "What is your preferred language?",
+      "name": "advocateService",
+      "label": "Do you have questions about resources or making a report?",
       "type": "dependent-select",
-      "dependsOn": "advocateService",
+      "dependsOn": "preferredLanguage",
       "options": {
-        "Yes": [
+        "English": [
           {
-            "value": "English",
-            "label": "English"
+            "value": "Yes",
+            "label": "Yes"
+          },
+          {
+            "value": "No",
+            "label": "No"
           }
         ],
-        "No": [
+        "Spanish": [
           {
-            "value": "English",
-            "label": "English"
-          },
+            "value": "No",
+            "label": "No"
+          }
+        ],
+        "Other": [
           {
-            "value": "Spanish",
-            "label": "Spanish"
-          },
-          {
-            "value": "Other",
-            "label": "Other"
+            "value": "No",
+            "label": "No"
           }
         ]
       },
-      "required": false
+      "required": true
     },
     {
       "label": "Are you reaching out on behalf of yourself or another person?",
