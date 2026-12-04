@@ -69,5 +69,13 @@ locals {
         prefix             = "voice-recordings/"
       }
     }
+
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name      = "Barnardos (NZBA)"
+      app_name        = "Barnardos Aotearoa"
+      group_rule      = { email_domains = ["barnardos.org.nz"] }
+      import_existing = true
+    }
   }
 }

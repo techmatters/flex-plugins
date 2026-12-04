@@ -30,5 +30,11 @@ locals {
       }
     }
     get_profile_flags_for_identifier_base_url = "https://hrm-staging-eu.tl.techmatters.org/lambda/twilio/account-scoped"
+
+    okta_app = {
+      import_existing         = true
+      label                   = "STG_Mental Health Innovation (UKMH)"
+      optional_attribute_sets = ["labels"]
+    }
   }
 }

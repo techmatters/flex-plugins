@@ -12,7 +12,12 @@ locals {
     //Serverless -- to allow enabling the operating hours check on this staging account.
     ui_editable = true
     #System Down Configuration
-    
+
+    okta_app = {
+      import_existing         = true
+      optional_attribute_sets = ["labels"]
+      tech_matters_groups     = ["Tech Matters - Staff", "Tech Matters - Test Accounts", "UI Test Workers", "Hora Segura - no MFA (CLHS)"]
+    }
   }
 
 }

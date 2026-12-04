@@ -59,5 +59,11 @@ locals {
       }
     }
 
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name      = "C-Sema (TZ)"
+      group_rule      = { organizations = ["C-Sema (TZ)"] }
+      import_existing = true
+    }
   }
 }

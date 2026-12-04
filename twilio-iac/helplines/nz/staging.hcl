@@ -108,7 +108,7 @@ locals {
     okta_app = {
       import_existing = true
       extra_attribute_statements = [
-        { name = "subscribedTaskQueues", legacy = "user.subscribedTaskQueues", federated = "user.profile.subscribedTaskQueues" },
+        { name = "subscribedTaskQueues", namespace = "unspecified", legacy = "user.subscribedTaskQueues", federated = "user.profile.subscribedTaskQueues" },
         { name = "location", legacy = "user.division", federated = "user.profile.division" },
       ]
     }
