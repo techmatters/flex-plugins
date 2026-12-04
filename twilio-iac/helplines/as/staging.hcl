@@ -10,6 +10,12 @@ locals {
     custom_task_routing_filter_expression = "channelType IN ['instagram','messenger','web','whatsapp','telegram','line','voice', 'modica','external','voicemail'] OR  twilioNumber == 'messenger:131329426738030' "
     permission_config                     = "demo"
 
+    workflow_vars = {
+      # Once all workers in accounts using these workflows have waitingForSpecificTask initialized,
+      # make the workflow checks unconditional and remove this migration flag.
+      respect_waiting_for_specific_task = "true"
+    }
+
     #Studio flow
     flow_vars = {
       bot_language                          = "en-US"
