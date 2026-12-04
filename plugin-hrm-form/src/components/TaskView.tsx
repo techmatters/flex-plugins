@@ -97,8 +97,10 @@ const TaskView: React.FC<Props> = ({ task }) => {
   const updateHelpline = (contactId: string, helpline: string) => dispatch(updateDraft(contactId, { helpline }));
   const { transferMeta } = isOfflineContactTask(task) ? { transferMeta: undefined } : task.attributes;
   React.useEffect(() => {
-    notifySupervisorTakeoverIfNeeded(transferMeta, task.taskSid, workerSid, takeoverNotificationShownForTask.current);
-  }, [task.taskSid, transferMeta, workerSid]);
+    if (!isOfflineContactTask(task) && !TaskHelper.isCallTask(task)) {
+      notifySupervisorTakeoverIfNeeded(transferMeta, task.taskSid, workerSid, takeoverNotificationShownForTask.current);
+    }
+  }, [task, task.taskSid, transferMeta, workerSid]);
 
   const sidWithTaskControl = transferMeta?.sidWithTaskControl;
   React.useEffect(() => {
