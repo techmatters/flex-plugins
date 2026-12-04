@@ -85,5 +85,9 @@ locals {
       recording_url                    = "https://<place_holder>.mp3"
     }
 
+    okta_app = {
+      import_existing         = true
+      optional_attribute_sets = ["labels"]
+    }
   }
 }

@@ -76,5 +76,11 @@ locals {
     activities = {
     }
 
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name      = "Promise Resource Network (USNC)"
+      group_rule      = { email_domains = ["promiseresourcenetwork.org"] }
+      import_existing = true
+    }
   }
 }

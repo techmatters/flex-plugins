@@ -14,5 +14,12 @@ locals {
 
     channels = {}
     get_profile_flags_for_identifier_base_url = "https://hrm-staging.tl.techmatters.org/lambda/twilio/account-scoped"
+
+    okta_app = {
+      import_existing         = true
+      label                   = "STG_MissingChildrenEurope (EUMC)"
+      include_helpline_group  = false
+      optional_attribute_sets = ["labels"]
+    }
   }
 }
