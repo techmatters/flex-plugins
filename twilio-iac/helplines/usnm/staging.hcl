@@ -11,6 +11,8 @@ locals {
     operating_hours_enforced_override     = true
     custom_task_routing_filter_expression = ""
     workflow_vars = {
+      # Once all workers in accounts using these workflows have waitingForSpecificTask initialized,
+      # make the workflow checks unconditional and remove this migration flag.
       respect_waiting_for_specific_task = "true"
     }
     flow_vars = {
