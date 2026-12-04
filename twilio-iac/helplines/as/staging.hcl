@@ -10,6 +10,10 @@ locals {
     custom_task_routing_filter_expression = "channelType IN ['instagram','messenger','web','whatsapp','telegram','line','voice', 'modica','external','voicemail'] OR  twilioNumber == 'messenger:131329426738030' "
     permission_config                     = "demo"
 
+    workflow_vars = {
+      respect_waiting_for_specific_task = "true"
+    }
+
     #Studio flow
     flow_vars = {
       bot_language                          = "en-US"

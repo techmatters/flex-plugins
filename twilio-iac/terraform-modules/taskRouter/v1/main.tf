@@ -57,16 +57,20 @@ resource "twilio_taskrouter_workspaces_workflows_v1" "workflow" {
   friendly_name            = each.value.friendly_name
   task_reservation_timeout = try(each.value.task_reservation_timeout, null)
   workspace_sid            = twilio_taskrouter_workspaces_v1.flex_task_assignment.sid
-  configuration = templatefile(
-    each.value.templatefile,
-    {
-      task_queues                    = { for idx, tq in var.task_queues : idx => twilio_taskrouter_workspaces_task_queues_v1.task_queue[idx].sid }
-      helpline                       = var.helpline
-      helplines                      = local.helplines
-      task_routing_filter_expression = local.task_routing_filter_expression
-      phone_numbers                  = var.phone_numbers
-      workflow_vars                  = var.workflow_vars
-    }
+  configuration = replace(
+    templatefile(
+      each.value.templatefile,
+      {
+        task_queues                    = { for idx, tq in var.task_queues : idx => twilio_taskrouter_workspaces_task_queues_v1.task_queue[idx].sid }
+        helpline                       = var.helpline
+        helplines                      = local.helplines
+        task_routing_filter_expression = local.task_routing_filter_expression
+        phone_numbers                  = var.phone_numbers
+        workflow_vars                  = var.workflow_vars
+      }
+    ),
+    "worker.waitingOfflineContact != true",
+    lookup(var.workflow_vars, "respect_waiting_for_specific_task", "false") == "true" ? "worker.waitingOfflineContact != true AND worker.waitingForSpecificTask == false" : "worker.waitingOfflineContact != true"
   )
 }
 
@@ -113,5 +117,4 @@ moved {
   from = twilio_taskrouter_workspaces_task_channels_v1.email
   to   = twilio_taskrouter_workspaces_task_channels_v1.task_channel["email"]
 }
-
 
