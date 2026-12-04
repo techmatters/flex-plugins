@@ -49,7 +49,10 @@ jest.mock('@twilio/flex-ui', () => ({
 const reservation = (initiatingWorkerSid: string) =>
   (({
     sid: 'WR-reservation',
-    task: { attributes: { transferMeta: { initiatingWorkerSid } } },
+    task: {
+      taskChannelUniqueName: 'chat',
+      attributes: { transferMeta: { initiatingWorkerSid } },
+    },
   } as unknown) as Reservation);
 
 describe('acceptSelfInitiatedTakeover', () => {
@@ -87,7 +90,7 @@ describe('acceptSelfInitiatedTakeover', () => {
     expect(mockShowNotificationSingle).toHaveBeenCalledWith(TAKEOVER_SUCCESS_NOTIFICATION_ID);
   });
 
-  it('does not show success when both takeover settings are disabled', async () => {
+  it('shows success when both takeover settings are disabled', async () => {
     mockGetHrmConfig.mockReturnValueOnce({ enableChatTakeovers: false, enableCallTakeovers: false });
 
     await acceptSelfInitiatedTakeover(reservation(mockWorkerSid));
@@ -95,7 +98,7 @@ describe('acceptSelfInitiatedTakeover', () => {
     expect(mockInvokeAction).toHaveBeenCalledWith('AcceptTask', { sid: 'WR-reservation' });
     expect(mockInvokeAction).toHaveBeenCalledWith('SelectTask', { sid: 'WR-reservation' });
     expect(mockInvokeAction.mock.invocationCallOrder[0]).toBeLessThan(mockInvokeAction.mock.invocationCallOrder[1]);
-    expect(mockShowNotificationSingle).not.toHaveBeenCalled();
+    expect(mockShowNotificationSingle).toHaveBeenCalledWith(TAKEOVER_SUCCESS_NOTIFICATION_ID);
   });
 });
 
