@@ -87,6 +87,8 @@ variable "s3_lifecycle_rules" {
     expiration_in_days = number
     prefix             = string
     status             = optional(string)
+    # Days an expired object is kept as a noncurrent version before permanent deletion (default 1)
+    noncurrent_expiration_in_days = optional(number)
   }))
 }
 

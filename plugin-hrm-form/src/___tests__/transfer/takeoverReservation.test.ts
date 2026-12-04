@@ -27,8 +27,13 @@ import {
 
 const mockInvokeAction = jest.fn().mockResolvedValue(undefined);
 const mockShowNotificationSingle = jest.fn();
+const mockGetHrmConfig = jest.fn(() => ({ enableChatTakeovers: true, enableCallTakeovers: true }));
 const mockWorkerSid = 'WK-current-worker';
 let mockMonitoredTask: { taskSid: string } | null = null;
+
+jest.mock('../../hrmConfig', () => ({
+  getHrmConfig: () => mockGetHrmConfig(),
+}));
 
 jest.mock('@twilio/flex-ui', () => ({
   Actions: { invokeAction: (...args) => mockInvokeAction(...args) },
@@ -41,10 +46,13 @@ jest.mock('@twilio/flex-ui', () => ({
   Notifications: { showNotificationSingle: (...args) => mockShowNotificationSingle(...args) },
 }));
 
-const reservation = (initiatedByWorker: string) =>
+const reservation = (initiatingWorkerSid: string) =>
   (({
     sid: 'WR-reservation',
-    task: { attributes: { initiatedByWorker } },
+    task: {
+      taskChannelUniqueName: 'chat',
+      attributes: { transferMeta: { initiatingWorkerSid } },
+    },
   } as unknown) as Reservation);
 
 describe('acceptSelfInitiatedTakeover', () => {
@@ -79,6 +87,17 @@ describe('acceptSelfInitiatedTakeover', () => {
     mockInvokeAction.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('select failed'));
 
     await expect(acceptSelfInitiatedTakeover(reservation(mockWorkerSid))).rejects.toThrow('select failed');
+    expect(mockShowNotificationSingle).toHaveBeenCalledWith(TAKEOVER_SUCCESS_NOTIFICATION_ID);
+  });
+
+  it('shows success when both takeover settings are disabled', async () => {
+    mockGetHrmConfig.mockReturnValueOnce({ enableChatTakeovers: false, enableCallTakeovers: false });
+
+    await acceptSelfInitiatedTakeover(reservation(mockWorkerSid));
+
+    expect(mockInvokeAction).toHaveBeenCalledWith('AcceptTask', { sid: 'WR-reservation' });
+    expect(mockInvokeAction).toHaveBeenCalledWith('SelectTask', { sid: 'WR-reservation' });
+    expect(mockInvokeAction.mock.invocationCallOrder[0]).toBeLessThan(mockInvokeAction.mock.invocationCallOrder[1]);
     expect(mockShowNotificationSingle).toHaveBeenCalledWith(TAKEOVER_SUCCESS_NOTIFICATION_ID);
   });
 });
