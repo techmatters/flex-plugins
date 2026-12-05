@@ -31,6 +31,11 @@ import USCHResourceViewAttributes from './uschMappings/ResourceViewAttributes';
 import USCHResourceSearchFilters from './uschMappings/ResourceSearchFilters';
 import USCHResourcesSearchResultsDescriptionDetails from './uschMappings/ResourcesSearchResultsDescriptionDetails';
 import * as uschFilterSelectionState from '../../../states/resources/filterSelectionState/usch';
+import NAMIResourcePreviewAttributes from './namiMappings/ResourcePreviewAttributes';
+import NAMIResourceViewAttributes from './namiMappings/ResourceViewAttributes';
+import NAMIResourceSearchFilters from './namiMappings/ResourceSearchFilters';
+import NAMIResourcesSearchResultsDescriptionDetails from './namiMappings/ResourcesSearchResultsDescriptionDetails';
+import * as namiFilterSelectionState from '../../../states/resources/filterSelectionState/nami';
 
 type FilterSelectionState = {
   loadReferenceActionFunction: (list: string) => LoadReferenceActionFunction;
@@ -74,6 +79,14 @@ const uschMappingComponents: MappingComponents = {
   filterSelectionState: uschFilterSelectionState,
 };
 
+const namiMappingComponents: MappingComponents = {
+  ResourcePreviewAttributes: NAMIResourcePreviewAttributes,
+  ResourceViewAttributes: NAMIResourceViewAttributes,
+  ResourceSearchFilters: NAMIResourceSearchFilters,
+  ResourcesSearchResultsDescriptionDetails: NAMIResourcesSearchResultsDescriptionDetails,
+  filterSelectionState: namiFilterSelectionState,
+};
+
 const getMappingComponents = (): MappingComponents => {
   const { helplineCode } = getHrmConfig();
   switch (helplineCode.toUpperCase()) {
@@ -84,6 +97,9 @@ const getMappingComponents = (): MappingComponents => {
     case 'AS':
     case 'USCH': {
       return uschMappingComponents;
+    }
+    case 'USNM': {
+      return namiMappingComponents;
     }
     default: {
       throw new Error(`Mapping not defined for account ${helplineCode}`);
