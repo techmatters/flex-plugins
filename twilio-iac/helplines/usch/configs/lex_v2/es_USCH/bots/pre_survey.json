@@ -5,6 +5,7 @@
         "child_directed": true,
         "idle_session_ttl_in_seconds": "350",
         "staging_bot_alias_id": "TSTALIASID",
+        "fallback_intent_closing_response": "Gracias por comunicarte con la línea de ayuda. No dudes en volver a escribirnos si necesitas más apoyo.",
         "type": "Bot",
         "intents": {
             "pre_survey": {
