@@ -93,6 +93,7 @@ import { randomOptionSelectorHandler } from './randomOptionSelector';
 import { isSkilledWorkerAvailableHandler } from './worker/isSkilledWorkerAvailable';
 import { isSkilledWorkerLoggedInHandler } from './worker/isSkilledWorkerLoggedIn';
 import { filterCountryOrVoIPHandler } from './voice/filterCountryOrVoIP';
+import { filterPhoneNumberHandler } from './phoneNumber/filterPhoneNumber';
 import { handleCreateScheduleJob } from './scheduled-jobs/create-schedule';
 import { recordingCompleteCallback } from './voicemail/recordingCompleteCallback';
 import { getAseloTwilioConfigurationHandler } from './configuration/getAseloTwilioConfiguration';
@@ -454,6 +455,10 @@ const ACCOUNTSID_ROUTES: Record<
   'voice/filterCountryOrVoIP': newRoute({
     requestPipeline: [validateRequestMethod('POST'), validateWebhookRequest],
     handler: filterCountryOrVoIPHandler,
+  }),
+  'phoneNumber/filter': newRoute({
+    requestPipeline: [validateRequestMethod('POST'), validateWebhookRequest],
+    handler: filterPhoneNumberHandler,
   }),
   'scheduled-jobs/create': newRoute({
     requestPipeline: [

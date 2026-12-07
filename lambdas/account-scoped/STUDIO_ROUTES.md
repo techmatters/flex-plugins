@@ -11,7 +11,8 @@ custom-channel callbacks) are intentionally not listed here.
 |---|---|
 | [`getProfileFlagsForIdentifier`](#getprofileflagsforidentifier) | Which HRM profile flags (e.g. `blocked`) does this contact have? |
 | [`operatingHours`](#operatinghours) | Is the helpline open, closed or on holiday right now? |
-| [`voice/filterCountryOrVoIP`](#voicefiltercountryorvoip) | Should this number be blocked (non-US, VoIP, hidden, carrier)? |
+| [`phoneNumber/filter`](#phonenumberfilter) | Should this number be blocked, by the rules the flow sends (hidden caller ID, country, line type, carrier)? Also returns the line type, carrier and country |
+| [`voice/filterCountryOrVoIP`](#voicefiltercountryorvoip) | **Deprecated**, use `phoneNumber/filter`. Should this number be blocked (non-US, VoIP, hidden, carrier)? |
 | [`worker/isSkilledWorkerAvailable`](#workerisskilledworkeravailable) | Can a worker with these skills take this contact **right now**? |
 | [`worker/isSkilledWorkerLoggedIn`](#workerisskilledworkerloggedin) | Is a worker with these skills **logged in**, busy or not? |
 | [`channelCapture/captureChannelWithBot`](#channelcapturecapturechannelwithbot) | Hand the conversation to a Lex bot |
@@ -178,11 +179,92 @@ the route returns `open`. A missing channel in the file returns `500`.
 
 ---
 
+## phoneNumber/filter
+
+Decides whether to block a number, by rules the flow sends in the request, and returns the
+number's line data from Twilio Lookup (Line Type Intelligence). Works for voice and messaging.
+The rules are per request because the same helpline can need different rules in different
+flows: landlines can call, but can't receive the post-call SMS survey.
+
+**URL:** `${lambda_twilio_account_scoped_url}/phoneNumber/filter`
+
+| Param | Required | Example | Notes |
+|---|---|---|---|
+| `from` | yes | `{{trigger.call.From}}` | The number to check |
+| `rules.blockHiddenCallerId` | no | `true` | Block a withheld caller ID: a sender that isn't an E.164 number (e.g. `anonymous`), or one of Twilio's [withheld caller ID numbers](https://support.twilio.com/hc/en-us/articles/223179988-Why-am-I-getting-calls-from-these-strange-numbers) (`+266696687` ANONYMOUS, `+7378742833` RESTRICTED, ...) |
+| `rules.allowedCountries` | no | `["US"]` | Two-letter ISO country codes; any other country is blocked |
+| `rules.blockedLineTypes` | no | `["fixedVoip", "nonFixedVoip"]` | Twilio line types: `mobile`, `landline`, `fixedVoip`, `nonFixedVoip`, `tollFree`, `personal`, `premium`, `sharedCost`, `uan`, `voicemail`, `pager`, `unknown` |
+| `rules.blockedCarriers` | no | `["HD Carrier LLC"]` | Carrier names as Twilio returns them |
+
+A rule that isn't sent isn't applied. Matching ignores case. An unknown rule name, a line type
+not in the list or a country code that isn't two letters returns `400`, so a typo can't switch a
+rule off unnoticed. The rules are checked in this order, and the first that matches is the
+`blockReason`: bypass list (`BYPASS_NUMBERS`, always allowed), hidden caller ID, country, line
+type, carrier.
+
+The body must be JSON (`"content_type": "application/json;charset=utf-8"`): `rules` is nested,
+and a form-encoded body can't carry it.
+
+The billable Lookup request is only made when `allowedCountries`, `blockedLineTypes` or
+`blockedCarriers` is sent. A sender that isn't an E.164 number can't be looked up, so without
+`blockHiddenCallerId` it's allowed.
+
+**Example body** (usnm voice: block hidden, non-US, VoIP and some carriers):
+
+```json
+{
+  "from": "{{trigger.call.From}}",
+  "rules": {
+    "blockHiddenCallerId": true,
+    "allowedCountries": ["US"],
+    "blockedLineTypes": ["fixedVoip", "nonFixedVoip"],
+    "blockedCarriers": ["HD Carrier LLC", "Onvoy Spectrum", "Onvoy Spectrum, LLC"]
+  }
+}
+```
+
+In the `.tftpl` (post-call SMS survey: skip landlines; `trigger.request.to` is the caller's
+number the survey is about to text):
+
+```json
+"content_type": "application/json;charset=utf-8",
+"body": "{\"from\":\"{{trigger.request.to}}\",\"rules\":{\"blockedLineTypes\":[\"landline\"]}}",
+"url": "${lambda_twilio_account_scoped_url}/phoneNumber/filter"
+```
+
+**Response:**
+
+```json
+{
+  "blocked": true,
+  "blockReason": "line_type_blocked",
+  "bypassed": false,
+  "countryCode": "US",
+  "lineType": "landline",
+  "carrierName": "Pacific Bell"
+}
+```
+
+`blockReason` is one of `hidden_caller_id`, `country_not_allowed`, `line_type_blocked`,
+`carrier_blocked`, or `null` when the number is allowed. `countryCode`, `lineType` and
+`carrierName` are `null` when no lookup was made or Twilio returned nothing.
+
+**Use the result:** split on `{{widgets.<widget>.parsed.blocked}}` (or on `blockReason` to give
+a different message per reason). A lookup failure returns `500`: decide in the `failed`
+transition whether the contact goes through.
+
+---
+
 ## voice/filterCountryOrVoIP
+
+**Deprecated:** use [`phoneNumber/filter`](#phonenumberfilter). This route now calls it with
+usnm's fixed rules (hidden caller ID, US only, `fixedVoip` / `nonFixedVoip`, three carriers) and
+keeps its old response, until the usnm voice and SMS flows have moved over.
 
 Decides whether to block an inbound number. It blocks hidden or non-E.164 caller IDs, non-US
 numbers, VoIP lines and specific carriers, using Twilio Lookup. It works for **SMS as well as
-voice**, despite the path. Each call makes a billable Lookup request.
+voice**, despite the path. Each call makes a billable Lookup request (Line Type Intelligence
+only), except for bypass numbers and hidden caller IDs.
 
 **URL:** `${lambda_twilio_account_scoped_url}/voice/filterCountryOrVoIP`
 
