@@ -107,8 +107,8 @@ ${
         "method": "POST",
         "content_type": "application/json;charset=utf-8",
         "add_twilio_auth": false,
-        "body": "{\"from\":\"{{trigger.conversation.From}}\"}",
-        "url": "${lambda_twilio_account_scoped_url}/voice/filterCountryOrVoIP"
+        "body": "{\"from\":\"{{trigger.conversation.From}}\",\"rules\":{\"blockHiddenCallerId\":true,\"allowedCountries\":[\"US\"],\"blockedLineTypes\":[\"fixedVoip\",\"nonFixedVoip\"],\"blockedCarriers\":[\"HD Carrier LLC\",\"Onvoy Spectrum\",\"Onvoy Spectrum, LLC\"]}}",
+        "url": "${lambda_twilio_account_scoped_url}/phoneNumber/filter"
       }
     },
     {
@@ -124,12 +124,12 @@ ${
           "event": "match",
           "conditions": [
             {
-              "friendly_name": "If value equal_to non_us_country",
+              "friendly_name": "If value equal_to country_not_allowed",
               "arguments": [
                 "{{widgets.f_countryVoipFilter.parsed.blockReason}}"
               ],
               "type": "equal_to",
-              "value": "non_us_country"
+              "value": "country_not_allowed"
             }
           ]
         },
@@ -138,12 +138,12 @@ ${
           "event": "match",
           "conditions": [
             {
-              "friendly_name": "If value equal_to voip",
+              "friendly_name": "If value equal_to line_type_blocked",
               "arguments": [
                 "{{widgets.f_countryVoipFilter.parsed.blockReason}}"
               ],
               "type": "equal_to",
-              "value": "voip"
+              "value": "line_type_blocked"
             }
           ]
         },
@@ -152,12 +152,12 @@ ${
           "event": "match",
           "conditions": [
             {
-              "friendly_name": "If value equal_to blocked_carrier",
+              "friendly_name": "If value equal_to carrier_blocked",
               "arguments": [
                 "{{widgets.f_countryVoipFilter.parsed.blockReason}}"
               ],
               "type": "equal_to",
-              "value": "blocked_carrier"
+              "value": "carrier_blocked"
             }
           ]
         },
