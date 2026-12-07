@@ -26,12 +26,7 @@
             "enable_select_agents_teams_view": true,
             "enable_switchboarding": true,
             "enable_upload_documents": false,
-            "enable_voice_recordings": true,
-            "use_twilio_lambda_adjust_capacity": true,
-            "use_twilio_lambda_transfers": true,
-            "use_twilio_lambda_janitor": true,
-            "use_twilio_lambda_to_transition_participants": true,
-            "use_twilio_lambda_for_conference_ending": true
+            "enable_voice_recordings": true
         },
         "helplineLanguage": "en-CA",
         "permissionConfig": "ca"
