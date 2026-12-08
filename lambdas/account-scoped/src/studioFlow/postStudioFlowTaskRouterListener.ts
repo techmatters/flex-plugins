@@ -71,7 +71,8 @@ const triggerPostStudioFlow = async ({
   try {
     if (
       isTriggerPostStudioFlow({ taskAttributes }) &&
-      (await hasTaskControl({ client, accountSid, taskSid }))
+      (taskChannelUniqueName === 'voice' ||
+        (await hasTaskControl({ client, accountSid, taskSid })))
     ) {
       console.info(`${logPrefix} Handling post studio flow trigger...`);
       console.debug('[SENSITIVE] taskAttributes', taskAttributes);
