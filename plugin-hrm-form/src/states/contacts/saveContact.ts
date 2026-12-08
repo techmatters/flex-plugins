@@ -293,15 +293,30 @@ export const newSubmitAndFinalizeContactFromOutsideTaskContextAsyncAction = crea
   (contact: Contact) => contact,
 );
 
+const MAX_CONTACT_FOR_NEW_TASK_LOAD_ATTEMPTS = 10;
+const CONTACT_FOR_NEW_TASK_LOAD_ATTEMPT_DELAY_MS = 50;
+const delayAttempt = () => new Promise(resolve => setTimeout(resolve, CONTACT_FOR_NEW_TASK_LOAD_ATTEMPT_DELAY_MS));
+
 export const newLoadContactFromHrmForIncomingTaskAsyncAction = createAsyncAction(
   LOAD_CONTACT_FROM_HRM_FOR_INCOMING_TASK_ACTION,
   async (task: CustomITask, reference: string = task.taskSid) => {
     const contactId = isTwilioTask(task) ? task.attributes?.contactId : undefined;
     let contact: Contact;
-    if (contactId) {
-      contact = await getContactById(contactId);
-    } else {
-      contact = await getContactByTaskSid(task.taskSid);
+    let attempt = 0;
+    while (!contact && attempt < MAX_CONTACT_FOR_NEW_TASK_LOAD_ATTEMPTS) {
+      if (attempt) {
+        await delayAttempt();
+      }
+      if (contactId) {
+        contact = await getContactById(contactId);
+      } else {
+        contact = await getContactByTaskSid(task.taskSid);
+      }
+      attempt += 1;
+    }
+
+    if (!contact) {
+      throw new Error(`Contact not found after ${attempt} attempts`);
     }
 
     if (isTwilioTask(task) && TransferHelpers.isColdTransfer(task) && !TransferHelpers.hasTaskControl(task))
