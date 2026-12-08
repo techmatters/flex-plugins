@@ -30,6 +30,7 @@ import { getTaskLanguage } from '../task/taskLanguage';
 import { getTwilioClient, getWorkspaceSid } from '@tech-matters/twilio-configuration';
 import { AccountScopedHandler } from '../httpTypes';
 import { newOk } from '@tech-matters/result-type';
+import { hasTaskControl } from '../transfer/hasTaskControl';
 
 // TODO: factor out
 type TransferMeta = {
@@ -68,7 +69,10 @@ const triggerPostStudioFlow = async ({
   const logPrefix = `[Post Survey Studio Flow - ${accountSid}/${taskSid}]:`;
   const isOutbound = taskAttributes.direction === 'outbound';
   try {
-    if (isTriggerPostStudioFlow({ taskAttributes })) {
+    if (
+      isTriggerPostStudioFlow({ taskAttributes }) &&
+      (await hasTaskControl({ client, accountSid, taskSid }))
+    ) {
       console.info(`${logPrefix} Handling post studio flow trigger...`);
       console.debug('[SENSITIVE] taskAttributes', taskAttributes);
 

@@ -14,6 +14,8 @@
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
 import { Twilio } from 'twilio';
+import { getWorkspaceSid } from '@tech-matters/twilio-configuration';
+import { AccountSID } from '@tech-matters/twilio-types';
 
 // TODO: unify with Flex
 export type TransferMeta = {
@@ -32,14 +34,18 @@ const hasTransferStarted = (taskAttributes: ChatTransferTaskAttributes) =>
 
 export const hasTaskControl = async ({
   client,
-  workspaceSid,
   taskSid,
+  accountSid,
 }: {
   client: Twilio;
-  workspaceSid: string;
   taskSid: string;
+  accountSid: AccountSID;
 }) => {
-  const task = await client.taskrouter.v1.workspaces(workspaceSid).tasks(taskSid).fetch();
+  const workspaceSid = await getWorkspaceSid(accountSid);
+  const task = await client.taskrouter.v1.workspaces
+    .get(workspaceSid)
+    .tasks.get(taskSid)
+    .fetch();
   const taskAttributes = JSON.parse(task.attributes);
   if (!hasTransferStarted(taskAttributes)) {
     console.debug('hasTaskControl? Yes - Transfer has not started');
