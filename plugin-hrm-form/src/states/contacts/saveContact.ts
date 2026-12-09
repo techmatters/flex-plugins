@@ -303,7 +303,8 @@ export const newLoadContactFromHrmForIncomingTaskAsyncAction = createAsyncAction
     const contactId = isTwilioTask(task) ? task.attributes?.contactId : undefined;
     let contact: Contact;
     let attempt = 0;
-    while (!contact && attempt < MAX_CONTACT_FOR_NEW_TASK_LOAD_ATTEMPTS) {
+    const maxAttempts = isTwilioTask(task) ? MAX_CONTACT_FOR_NEW_TASK_LOAD_ATTEMPTS : 1;
+    while (!contact && attempt < maxAttempts) {
       if (attempt) {
         await delayAttempt();
       }
@@ -315,7 +316,7 @@ export const newLoadContactFromHrmForIncomingTaskAsyncAction = createAsyncAction
       attempt += 1;
     }
 
-    if (!contact) {
+    if (!contact && isTwilioTask(task)) {
       throw new Error(`Contact not found after ${attempt} attempts`);
     }
 
