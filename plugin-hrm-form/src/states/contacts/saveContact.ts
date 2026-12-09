@@ -293,7 +293,7 @@ export const newSubmitAndFinalizeContactFromOutsideTaskContextAsyncAction = crea
   (contact: Contact) => contact,
 );
 
-const MAX_CONTACT_FOR_NEW_TASK_LOAD_ATTEMPTS = 20;
+const MAX_CONTACT_FOR_NEW_TASK_LOAD_ATTEMPTS = 100;
 const CONTACT_FOR_NEW_TASK_LOAD_ATTEMPT_DELAY_MS = 1000;
 const delayAttempt = () => new Promise(resolve => setTimeout(resolve, CONTACT_FOR_NEW_TASK_LOAD_ATTEMPT_DELAY_MS));
 
