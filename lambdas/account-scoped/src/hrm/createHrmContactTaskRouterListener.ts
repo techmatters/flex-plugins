@@ -207,7 +207,7 @@ export const handleEvent = async (
           ...attributes,
           transferMeta: {
             ...(attributes?.transferMeta ?? {}),
-            hrmContactReassigned: true,
+            hrmContactReassignedTo: taskSid,
           },
         };
       });
