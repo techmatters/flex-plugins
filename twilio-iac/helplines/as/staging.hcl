@@ -23,6 +23,7 @@ locals {
       chat_blocked_message                  = "Sorry, you're not able to contact Aselo from this device or account"
       error_message                         = "There has been an error with your message, please try writing us again."
       ip_location_finder_url                = "https://hrm-staging.tl.techmatters.org/lambda/ipLocationFinder"
+      recordings_url                        = "https://recordings-staging.tl.techmatters.org/as"
       outside_country_message               = "Thank you for reaching out to Aselo. Please note that our services are available exclusively to individuals currently residing in US. If you are located in US but are using a VPN that does not indicate a US IP address, we recommend connecting via a standard, approved internet protocol to access our support. If you are outside US, we encourage you to visit Throughline [https://silenthill.findahelpline.com/] to locate support services available in your region. We appreciate your understanding and hope you are able to find the assistance you need. Best regards, The Aselo Team"
     }
 
@@ -105,16 +106,14 @@ locals {
         chatbot_unique_names = []
       },
       # Aselo Tester: the simulated third party that counselors add to a call (conference tests).
-      # A simple IVR; every path plays the same recording in a loop. Attach the flow to the third
-      # party number by hand, like any voice flow.
+      # A simple IVR (its menu and each path play their recordings from flow_vars.recordings_url,
+      # each path's in a loop). Attach the flow to the third party number by hand, like any voice flow.
       conference_third_party : {
         channel_type     = "voice"
         contact_identity = ""
         templatefile     = "/app/twilio-iac/helplines/as/templates/studio-flows/voice-third-party-ivr.tftpl"
         channel_flow_vars = {
-          menu_message       = "You have reached the Aselo test third party line. For option one, press 1. For option two, press 2."
           voice_ivr_language = "en-US"
-          recording_url      = "https://<place_holder>.mp3"
         }
         chatbot_unique_names = []
       }
