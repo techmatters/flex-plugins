@@ -1,0 +1,170 @@
+
+${
+  jsonencode({
+  "description": "${flow_description}",
+  "states": [
+    {
+      "name": "Trigger",
+      "type": "trigger",
+      "transitions": [
+        {
+          "event": "incomingMessage"
+        },
+        {
+          "next": "gather_input_menu",
+          "event": "incomingCall"
+        },
+        {
+          "event": "incomingConversationMessage"
+        },
+        {
+          "event": "incomingRequest"
+        },
+        {
+          "event": "incomingParent"
+        }
+      ],
+      "properties": {
+        "offset": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "name": "gather_input_menu",
+      "type": "gather-input-on-call",
+      "transitions": [
+        {
+          "next": "split_menu_option",
+          "event": "keypress"
+        },
+        {
+          "next": "play_message_no_option",
+          "event": "speech"
+        },
+        {
+          "next": "play_message_no_option",
+          "event": "timeout"
+        }
+      ],
+      "properties": {
+        "offset": {
+          "x": 0,
+          "y": 200
+        },
+        "say": "${channel_flow_vars.menu_message}",
+        "language": "${channel_flow_vars.voice_ivr_language}",
+        "gather_language": "${channel_flow_vars.voice_ivr_language}",
+        "number_of_digits": 1,
+        "finish_on_key": "#",
+        "stop_gather": true,
+        "speech_model": "default",
+        "speech_timeout": "auto",
+        "loop": 1,
+        "timeout": 10
+      }
+    },
+    {
+      "name": "split_menu_option",
+      "type": "split-based-on",
+      "transitions": [
+        {
+          "next": "play_message_no_option",
+          "event": "noMatch"
+        },
+        {
+          "next": "play_message_option_1",
+          "event": "match",
+          "conditions": [
+            {
+              "friendly_name": "If value equal_to 1",
+              "arguments": [
+                "{{widgets.gather_input_menu.Digits}}"
+              ],
+              "type": "equal_to",
+              "value": "1"
+            }
+          ]
+        },
+        {
+          "next": "play_message_option_2",
+          "event": "match",
+          "conditions": [
+            {
+              "friendly_name": "If value equal_to 2",
+              "arguments": [
+                "{{widgets.gather_input_menu.Digits}}"
+              ],
+              "type": "equal_to",
+              "value": "2"
+            }
+          ]
+        }
+      ],
+      "properties": {
+        "input": "{{widgets.gather_input_menu.Digits}}",
+        "offset": {
+          "x": -200,
+          "y": 450
+        }
+      }
+    },
+    {
+      "name": "play_message_option_1",
+      "type": "say-play",
+      "transitions": [
+        {
+          "event": "audioComplete"
+        }
+      ],
+      "properties": {
+        "offset": {
+          "x": -500,
+          "y": 700
+        },
+        "play": "${channel_flow_vars.recording_url}",
+        "loop": 10
+      }
+    },
+    {
+      "name": "play_message_option_2",
+      "type": "say-play",
+      "transitions": [
+        {
+          "event": "audioComplete"
+        }
+      ],
+      "properties": {
+        "offset": {
+          "x": -150,
+          "y": 700
+        },
+        "play": "${channel_flow_vars.recording_url}",
+        "loop": 10
+      }
+    },
+    {
+      "name": "play_message_no_option",
+      "type": "say-play",
+      "transitions": [
+        {
+          "event": "audioComplete"
+        }
+      ],
+      "properties": {
+        "offset": {
+          "x": 250,
+          "y": 700
+        },
+        "play": "${channel_flow_vars.recording_url}",
+        "loop": 10
+      }
+    }
+  ],
+  "initial_state": "Trigger",
+  "flags": {
+    "allow_concurrent_calls": true
+  }
+})
+}

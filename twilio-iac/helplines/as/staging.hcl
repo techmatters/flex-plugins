@@ -103,6 +103,20 @@ locals {
         templatefile     = "/app/twilio-iac/helplines/templates/studio-flows/messaging-custom-channel-lex-v3-blocking-lambda-sd.tftpl"
         channel_flow_vars = {}
         chatbot_unique_names = []
+      },
+      # Aselo Tester: the simulated third party that counselors add to a call (conference tests).
+      # A simple IVR; every path plays the same recording in a loop. Attach the flow to the third
+      # party number by hand, like any voice flow.
+      conference_third_party : {
+        channel_type     = "voice"
+        contact_identity = ""
+        templatefile     = "/app/twilio-iac/helplines/as/templates/studio-flows/voice-third-party-ivr.tftpl"
+        channel_flow_vars = {
+          menu_message       = "You have reached the Aselo test third party line. For option one, press 1. For option two, press 2."
+          voice_ivr_language = "en-US"
+          recording_url      = "https://<place_holder>.mp3"
+        }
+        chatbot_unique_names = []
       }
     }
 
