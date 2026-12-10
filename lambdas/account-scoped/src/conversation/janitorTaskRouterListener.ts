@@ -33,7 +33,6 @@ import { retrieveFeatureFlags } from '../configuration/aseloConfiguration';
 import { chatChannelJanitor } from './chatChannelJanitor';
 import { hasTaskControl } from '../transfer/hasTaskControl';
 import { isChatCaptureControlTask } from '../channelCapture/channelCaptureHandlers';
-import { getWorkspaceSid } from '@tech-matters/twilio-configuration';
 import { ChatChannelSID, ConversationSID } from '@tech-matters/twilio-types';
 import { getCurrentDefinitionVersion } from '../hrm/formDefinitionsCache';
 import { ChannelType, isAseloCustomChannelType } from '@tech-matters/twilio-types';
@@ -45,7 +44,7 @@ const isCleanupBotCapture = (
 
 const isHandledByOtherListener = async (
   client: Twilio,
-  workspaceSid: string,
+  accountSid: AccountSID,
   taskSid: string,
   taskAttributes: { isChatCaptureControl?: boolean },
 ) => {
@@ -53,7 +52,7 @@ const isHandledByOtherListener = async (
     console.debug('isHandledByOtherListener? - Yes, isChatCaptureControl');
     return true;
   }
-  const res = !(await hasTaskControl({ client, workspaceSid, taskSid }));
+  const res = !(await hasTaskControl({ client, accountSid, taskSid }));
   if (res) {
     console.debug(
       'isHandledByOtherListener? - Yes, does not have task control',
@@ -68,7 +67,7 @@ const isHandledByOtherListener = async (
 const isCleanupCustomChannel = async (
   eventType: EventType,
   client: Twilio,
-  workspaceSid: string,
+  accountSid: AccountSID,
   taskSid: string,
   taskAttributes: {
     channelType?: ChannelType;
@@ -80,7 +79,7 @@ const isCleanupCustomChannel = async (
     return false;
   }
 
-  if (await isHandledByOtherListener(client, workspaceSid, taskSid, taskAttributes)) {
+  if (await isHandledByOtherListener(client, accountSid, taskSid, taskAttributes)) {
     return false;
   }
 
@@ -131,7 +130,6 @@ const janitorHandler: TaskRouterEventHandler = async (
 
     const taskAttributes = JSON.parse(taskAttributesString || '{}');
     const { channelSid, conversationSid } = taskAttributes;
-    const workspaceSid = await getWorkspaceSid(accountSid);
 
     if (isCleanupBotCapture(eventType, taskAttributes)) {
       await wait(3000);
@@ -148,13 +146,7 @@ const janitorHandler: TaskRouterEventHandler = async (
     }
 
     if (
-      await isCleanupCustomChannel(
-        eventType,
-        client,
-        workspaceSid,
-        taskSid,
-        taskAttributes,
-      )
+      await isCleanupCustomChannel(eventType, client, accountSid, taskSid, taskAttributes)
     ) {
       console.debug(
         `JanitorListener: handling custom channel clean up for account ${accountSid}, task ${taskSid}`,
@@ -170,9 +162,7 @@ const janitorHandler: TaskRouterEventHandler = async (
       return;
     }
 
-    if (
-      !(await isHandledByOtherListener(client, workspaceSid, taskSid, taskAttributes))
-    ) {
+    if (!(await isHandledByOtherListener(client, accountSid, taskSid, taskAttributes))) {
       // TaskRouter can only cancel a task before it is assigned, so a canceled chat task was never
       // accepted: it never wraps up and the post survey never starts, so the janitor must close it
       const isCanceledChatTask =

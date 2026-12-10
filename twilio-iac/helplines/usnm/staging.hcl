@@ -86,14 +86,6 @@ locals {
         }
         chatbot_unique_names = []
       },
-      chat : {
-        messaging_mode       = "conversations"
-        channel_type         = "chat"
-        contact_identity     = ""
-        templatefile         = "/app/twilio-iac/helplines/usnm/templates/studio-flows/sms.tftpl"
-        channel_flow_vars    = {}
-        chatbot_unique_names = []
-      },
       sms : {
         messaging_mode       = "conversations"
         channel_type         = "sms"
