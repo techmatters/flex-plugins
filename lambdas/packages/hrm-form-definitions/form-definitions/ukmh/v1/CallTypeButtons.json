@@ -6,26 +6,14 @@
     "category": "data"
   },
   {
-    "name": "blank",
-    "label": "Blank",
-    "type": "button",
-    "category": "non-data"
-  },
-  {
-    "name": "wrongnumber",
-    "label": "Wrong Number",
-    "type": "button",
-    "category": "non-data"
-  },
-  {
     "name": "training",
     "label": "Training",
     "type": "button",
     "category": "non-data"
   },
   {
-    "name": "disconnected",
-    "label": "Disconnected",
+    "name": "silent",
+    "label": "Silent",
     "type": "button",
     "category": "non-data"
   },
@@ -42,8 +30,8 @@
     "category": "non-data"
   },
   {
-    "name": "inappropriate",
-    "label": "Inappropriate",
+    "name": "abusive",
+    "label": "Abusive",
     "type": "button",
     "category": "non-data"
   },
