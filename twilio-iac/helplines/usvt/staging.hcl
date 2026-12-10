@@ -7,7 +7,7 @@ locals {
   common_config     = local.common_config_hcl.locals.config
   config            = merge(local.common_config, local.local_config)
 
-  local_config = { custom_task_routing_filter_expression = "channelType IN ['web'] OR isContactlessTask == true"
+  local_config = { custom_task_routing_filter_expression = "channelType IN ['web','sms'] OR isContactlessTask == true"
 
     #Studio flow
     flow_vars = {
@@ -31,11 +31,15 @@ locals {
         messaging_mode   = "conversations"
         contact_identity = ""
         templatefile     = "/app/twilio-iac/helplines/usvt/templates/studio-flows/messaging-lex-v3-blocking-lambda-sd.tftpl"
-        channel_flow_vars = {
-          widget_from                   = "PCAVT"
-          chat_blocked_message          = "Sorry, you're not able to contact Barnardos from this device or account"
-          send_message_webchat_prequeue = "Hello. Please hold on for a while and we will attend to you as soon as we can. Thank you for your patience!. If you are in immediate danger, please call the Police at 911."
-        }
+        channel_flow_vars    = {}
+        chatbot_unique_names = []
+      },
+      sms : {
+        messaging_mode       = "conversations"
+        channel_type         = "sms"
+        contact_identity     = "+13613158610"
+        templatefile         = "/app/twilio-iac/helplines/usvt/templates/studio-flows/messaging-lex-v3-blocking-lambda-sd.tftpl"
+        channel_flow_vars    = {}
         chatbot_unique_names = []
       }
     }

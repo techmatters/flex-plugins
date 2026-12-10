@@ -12,7 +12,8 @@
     "role": "ChildInformationTab.role",
     "town": "ChildInformationTab.town",
     "howHeardAboutUs": "ChildInformationTab.howHeardAboutUs",
-    "menuOption": "ChildInformationTab.menuOption"
+    "menuOption": "ChildInformationTab.menuOption",
+    "phone": "ChildInformationTab.phone"
   },
   "preEngagement": {
     "email": "ChildInformationTab.email"

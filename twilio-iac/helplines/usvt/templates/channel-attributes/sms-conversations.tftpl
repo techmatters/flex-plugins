@@ -1,0 +1,18 @@
+{
+  "name": "{{trigger.conversation.ChannelAttributes.from}}",
+  "channelType": "sms",
+  "customChannelType": "{{trigger.conversation.ChannelAttributes.channelType}}",
+  "channelSid": "{{trigger.conversation.ChannelSid}}",
+  "twilioNumber": "{{trigger.conversation.ChannelAttributes.twilioNumber}}",
+  "ignoreAgent": "",
+  "helpline":"${helpline}",
+  "language":"${task_language}",
+  "transferTargetType": "",
+  "memory": {
+    "role": {{trigger.conversation.ChannelAttributes.memory.role | to_json}},
+    "town": {{trigger.conversation.ChannelAttributes.memory.town | to_json}},
+    "howHeardAboutUs": {{trigger.conversation.ChannelAttributes.memory.howHeardAboutUs | to_json}},
+    "menuOption": {{trigger.conversation.ChannelAttributes.memory.menuOption | to_json}},
+    "phone": {{trigger.conversation.ChannelAttributes.from | to_json}}
+  }
+}
