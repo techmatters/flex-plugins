@@ -18,6 +18,12 @@
     "isPII": true
   },
   {
+    "name": "phone",
+    "label": "Phone Number",
+    "type": "input",
+    "isPII": true
+  },
+  {
     "name": "gender",
     "label": "What gender do you identify as?",
     "type": "select",
