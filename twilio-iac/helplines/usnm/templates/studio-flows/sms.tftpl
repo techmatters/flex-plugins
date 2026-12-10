@@ -1889,7 +1889,7 @@ ${
       "type": "split-based-on",
       "transitions": [
         {
-          "next": "split_timeout",
+          "next": "f_isTaskInQueue_tick",
           "event": "noMatch"
         },
         {
@@ -1912,6 +1912,69 @@ ${
         "offset": {
           "x": -113,
           "y": 5731
+        }
+      }
+    },
+    {
+      "name": "f_isTaskInQueue_tick",
+      "type": "run-function",
+      "transitions": [
+        {
+          "next": "postqueue_split_if_task_still_queued",
+          "event": "success"
+        },
+        {
+          "event": "fail"
+        }
+      ],
+      "properties": {
+        "service_sid": "${flow_vars.custom_functions_service_id}",
+        "environment_sid": "${flow_vars.custom_functions_environment_id}",
+        "offset": {
+          "x": -520,
+          "y": 5731
+        },
+        "function_sid": "${flow_vars.is_task_in_queue_function_sid}",
+        "parameters": [
+          {
+            "value": "{{flow.variables.task_sid}}",
+            "key": "TaskSid"
+          },
+          {
+            "value": "{{flow.variables.workspace_sid}}",
+            "key": "WorkspaceSid"
+          }
+        ],
+        "url": "${flow_vars.custom_functions_url}/isTaskInQueue"
+      }
+    },
+    {
+      "name": "postqueue_split_if_task_still_queued",
+      "type": "split-based-on",
+      "transitions": [
+        {
+          "event": "noMatch"
+        },
+        {
+          "next": "split_timeout",
+          "event": "match",
+          "conditions": [
+            {
+              "friendly_name": "If the task is still waiting (pending or reserved)",
+              "arguments": [
+                "{{widgets.f_isTaskInQueue_tick.parsed.assignmentStatus}}"
+              ],
+              "type": "matches_any_of",
+              "value": "pending, reserved"
+            }
+          ]
+        }
+      ],
+      "properties": {
+        "input": "{{widgets.f_isTaskInQueue_tick.parsed.assignmentStatus}}",
+        "offset": {
+          "x": -520,
+          "y": 5960
         }
       }
     },
