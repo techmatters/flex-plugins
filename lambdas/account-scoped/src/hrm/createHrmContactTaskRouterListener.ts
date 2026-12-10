@@ -201,6 +201,13 @@ export const handleEvent = async (
         return;
       }
     } else {
+      await patchTaskAttributes(accountSid, taskSid, attributes => {
+        // This kicks another task updated event off on any flex client waiting to load the contact,
+        return {
+          ...attributes,
+          hrmContactReassignedTo: taskSid,
+        };
+      });
       return;
     }
   }
