@@ -20,7 +20,7 @@ import { AnyAction } from 'redux';
 import { useDispatch, useSelector } from 'react-redux';
 
 import type { RootState } from '../../../../states';
-import { Column, FormLabel, FormOption, FormSelect, FormSelectWrapper } from '../../../../styles';
+import { Column, FormLabel, FormOption, FormSelect, FormSelectWrapper, Row } from '../../../../styles';
 import { ResourcesSearchFormFilterHeader, ResourcesSearchFormSettingBox } from '../../styles';
 import { updateSearchFormAction } from '../../../../states/resources/search';
 import { loadReferenceLocationsAsyncAction } from '../../../../states/resources/referenceLocations';
@@ -71,7 +71,7 @@ const ResourceSearchFilters: React.FC = () => {
   };
 
   const dropdown = (name: keyof NAMIFilterSelections, options: FilterOption<string | number>[]) => (
-    <Column style={{ width: '100%', maxWidth: '300px', gap: '4px' }}>
+    <Column style={{ width: '50%', maxWidth: '250px', gap: '4px' }}>
       <FormLabel htmlFor={`nami-${name}`}>
         <Template code={name === 'category' ? 'Category' : 'Subcategory'} />
       </FormLabel>
@@ -100,10 +100,13 @@ const ResourceSearchFilters: React.FC = () => {
         <ResourcesSearchFormFilterHeader>
           <Template code="Resources-Search-categories" />
         </ResourcesSearchFormFilterHeader>
-        <Column style={{ marginTop: '10px', gap: '10px' }}>
+        <Row
+          data-testid="nami-category-filters"
+          style={{ marginTop: '10px', marginBottom: '10px', justifyContent: 'center', gap: '60px' }}
+        >
           {dropdown('category', filterOptions.category || [])}
           {dropdown('subcategory', filterOptions.subcategory || [])}
-        </Column>
+        </Row>
       </ResourcesSearchFormSettingBox>
     </Column>
   );
