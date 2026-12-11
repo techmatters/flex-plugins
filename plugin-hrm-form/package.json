@@ -53,6 +53,7 @@
     "handlebars": "^4.7.9",
     "hrm-form-definitions": "file:../lambdas/packages/hrm-form-definitions",
     "hrm-types": "file:../lambdas/packages/hrm-types",
+    "html-to-text": "8.2.1",
     "lodash": "^4.18.0",
     "prop-types": "^15.7.2",
     "react": "^17.0.1",
