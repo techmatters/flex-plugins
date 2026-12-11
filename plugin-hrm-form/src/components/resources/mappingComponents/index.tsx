@@ -21,6 +21,7 @@ import type { FilterOption } from '../../../states/resources/types';
 import type { ReferrableResourceSearchState, SearchSettings } from '../../../states/resources/search';
 import type { ReferrableResource } from '../../../services/ResourceService';
 import { getHrmConfig } from '../../../hrmConfig';
+import { ResourceTitle } from '../styles';
 import KHPResourcePreviewAttributes from './khpMappings/ResourcePreviewAttributes';
 import KHPResourceViewAttributes from './khpMappings/ResourceViewAttributes';
 import KHPResourceSearchFilters from './khpMappings/ResourceSearchFilters';
@@ -33,6 +34,7 @@ import USCHResourcesSearchResultsDescriptionDetails from './uschMappings/Resourc
 import * as uschFilterSelectionState from '../../../states/resources/filterSelectionState/usch';
 import NAMIResourcePreviewAttributes from './namiMappings/ResourcePreviewAttributes';
 import NAMIResourceViewAttributes from './namiMappings/ResourceViewAttributes';
+import NAMIResourceViewHeader from './namiMappings/ResourceViewHeader';
 import NAMIResourceSearchFilters from './namiMappings/ResourceSearchFilters';
 import NAMIResourcesSearchResultsDescriptionDetails from './namiMappings/ResourcesSearchResultsDescriptionDetails';
 import * as namiFilterSelectionState from '../../../states/resources/filterSelectionState/nami';
@@ -56,6 +58,9 @@ type MappingComponents = {
     resource: ReferrableResource;
   }>;
   ResourceViewAttributes: React.FC<{
+    resource: ReferrableResource;
+  }>;
+  ResourceViewHeader?: React.FC<{
     resource: ReferrableResource;
   }>;
   ResourceSearchFilters: React.FC<{}>;
@@ -82,6 +87,7 @@ const uschMappingComponents: MappingComponents = {
 const namiMappingComponents: MappingComponents = {
   ResourcePreviewAttributes: NAMIResourcePreviewAttributes,
   ResourceViewAttributes: NAMIResourceViewAttributes,
+  ResourceViewHeader: NAMIResourceViewHeader,
   ResourceSearchFilters: NAMIResourceSearchFilters,
   ResourcesSearchResultsDescriptionDetails: NAMIResourcesSearchResultsDescriptionDetails,
   filterSelectionState: namiFilterSelectionState,
@@ -121,6 +127,15 @@ export const ResourceViewAttributes: React.FC<{ resource: ReferrableResource }> 
     const mappingComponents = getMappingComponents();
     return <mappingComponents.ResourceViewAttributes resource={resource} />;
   }, [resource]);
+};
+
+export const ResourceViewHeader: React.FC<{ resource: ReferrableResource }> = ({ resource }) => {
+  const { ResourceViewHeader: Header } = getMappingComponents();
+  return Header ? (
+    <Header resource={resource} />
+  ) : (
+    <ResourceTitle data-testid="resource-title">{resource.name}</ResourceTitle>
+  );
 };
 
 export const ResourceSearchFilters: React.FC<{}> = () => {

@@ -31,7 +31,7 @@ import {
   selectResourceError,
 } from '../../../states/resources';
 import asyncDispatch from '../../../states/asyncDispatch';
-import { ResourceViewAttributes } from '../mappingComponents';
+import { ResourceViewAttributes, ResourceViewHeader } from '../mappingComponents';
 
 type Props = {
   resourceId: string;
@@ -44,8 +44,6 @@ const ViewResource: React.FC<Props> = ({ resourceId }) => {
   const error = useSelector((state: RootState) => selectResourceError(state, resourceId));
 
   if (resource || error) {
-    const { name } = resource || {};
-
     return (
       <ResourceViewContainer>
         <Column>
@@ -67,7 +65,7 @@ const ViewResource: React.FC<Props> = ({ resourceId }) => {
             )}
             {resource && (
               <>
-                <ResourceTitle data-testid="resource-title">{name}</ResourceTitle>
+                <ResourceViewHeader resource={resource} />
                 <ResourceViewAttributes resource={resource} />
               </>
             )}

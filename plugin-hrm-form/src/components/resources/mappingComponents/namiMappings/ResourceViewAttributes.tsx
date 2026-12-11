@@ -21,7 +21,6 @@ import type { ReferrableResource } from '../../../../services/ResourceService';
 import { selectLocaleState } from '../../../../states/configuration/selectLocaleState';
 import { ResourceAttributesColumn, ResourceAttributesContainer } from '../../styles';
 import ResourceAttribute from '../ResourceAttribute';
-import ResourceIdCopyButton from '../../ResourceIdCopyButton';
 import { convertNAMIResourceAttributes } from './convertNAMIResourceAttributes';
 
 const ResourceViewAttributes: React.FC<{ resource: ReferrableResource }> = ({ resource }) => {
@@ -31,7 +30,6 @@ const ResourceViewAttributes: React.FC<{ resource: ReferrableResource }> = ({ re
   return (
     <ResourceAttributesContainer>
       <ResourceAttributesColumn style={{ flexGrow: 3, paddingLeft: 0, marginLeft: '1px' }}>
-        <ResourceIdCopyButton resourceId={resource.id} />
         {attributes.map(({ key, label, value }) => (
           <ResourceAttribute key={key} description={label} isExpandable={key === 'description'}>
             {value}

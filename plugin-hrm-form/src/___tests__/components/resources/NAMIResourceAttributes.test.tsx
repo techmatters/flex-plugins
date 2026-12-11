@@ -26,6 +26,7 @@ import {
 } from '../../../components/resources/mappingComponents/namiMappings/convertNAMIResourceAttributes';
 import NAMIResourcePreviewAttributes from '../../../components/resources/mappingComponents/namiMappings/ResourcePreviewAttributes';
 import NAMIResourceViewAttributes from '../../../components/resources/mappingComponents/namiMappings/ResourceViewAttributes';
+import NAMIResourceViewHeader from '../../../components/resources/mappingComponents/namiMappings/ResourceViewHeader';
 import type { ReferrableResource } from '../../../services/ResourceService';
 
 jest.mock('@twilio/flex-ui', () => ({
@@ -33,7 +34,11 @@ jest.mock('@twilio/flex-ui', () => ({
   Template: ({ code }: { code: string }) => <span>{code}</span>,
 }));
 
-jest.mock('../../../components/resources/ResourceIdCopyButton', () => () => null);
+jest.mock('../../../components/resources/ResourceIdCopyButton', () => () => (
+  <button type="button" data-testid="copy-id-button">
+    Copy ID
+  </button>
+));
 
 jest.mock('../../../components/resources/mappingComponents/ExpandableAttributeContent', () => ({
   __esModule: true,
@@ -123,5 +128,15 @@ describe('NAMI resource attributes', () => {
 
     expect(screen.getByText('Apoyo en crisis, Apoyo adicional')).toBeInTheDocument();
     expect(screen.queryByText('Apoyo en crisis')).not.toBeInTheDocument();
+  });
+
+  test('shows the copy ID button opposite the resource title in the header', () => {
+    const { getByTestId } = render(<NAMIResourceViewHeader resource={resource} />);
+    const title = getByTestId('resource-title');
+    const copyButton = getByTestId('copy-id-button');
+
+    expect(title).toHaveTextContent('Example resource');
+    expect(title.parentElement).toBe(copyButton.parentElement);
+    expect(title.parentElement).toHaveStyle({ justifyContent: 'space-between', alignItems: 'center' });
   });
 });
