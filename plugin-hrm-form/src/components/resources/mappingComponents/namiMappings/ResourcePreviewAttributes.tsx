@@ -19,10 +19,10 @@ import React from 'react';
 import type { ReferrableResource } from '../../../../services/ResourceService';
 import ExpandableAttributeContent from '../ExpandableAttributeContent';
 import { ResourceAttributeContent } from '../../styles';
-import { getNAMIResourceDescription } from './convertNAMIResourceAttributes';
+import { getNAMIDescription } from './convertNAMIResourceAttributes';
 
 const ResourcePreviewAttributes: React.FC<{ resource: ReferrableResource }> = ({ resource }) => {
-  const description = getNAMIResourceDescription(resource);
+  const description = getNAMIDescription(resource);
   if (!description) {
     return null;
   }

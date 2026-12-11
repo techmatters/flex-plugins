@@ -20,7 +20,7 @@ import '@testing-library/jest-dom/extend-expect';
 
 import {
   convertNAMIResourceAttributes,
-  getNAMIResourceDescription,
+  getNAMIDescription,
 } from '../../../components/resources/mappingComponents/namiMappings/convertNAMIResourceAttributes';
 import NAMIResourcePreviewAttributes from '../../../components/resources/mappingComponents/namiMappings/ResourcePreviewAttributes';
 import NAMIResourceViewAttributes from '../../../components/resources/mappingComponents/namiMappings/ResourceViewAttributes';
@@ -42,31 +42,48 @@ const resource: ReferrableResource = {
   id: 'resource-123',
   name: 'Example resource',
   attributes: {
-    description: [{ language: 'en', value: 'Resource description', info: { text: 'Resource description' } }],
+    description: [
+      {
+        language: 'en',
+        value: '<p>Resource <strong>description</strong> &amp; details</p>',
+        info: { text: '<p>Resource <strong>description</strong> &amp; details</p>' },
+      },
+    ],
     website: [{ language: 'en', value: 'https://example.org', info: {} }],
     topic: {
-      '0': [{ language: 'en', value: 'Crisis support', info: { name: 'Crisis support' } }],
+      '0': [{ language: 'en', value: 'term-slug', info: { id: 1, name: 'Crisis Support', slug: 'term-slug' } }],
+      '1': [{ language: 'en', value: 'second-slug', info: { id: 2, name: 'Additional Support', slug: 'second-slug' } }],
     },
+    categories: {
+      '0': [{ language: 'en', value: 'do-not-display', info: { name: 'Do not display' } }],
+    },
+    subcategories: {
+      '0': [{ language: 'en', value: 'first-slug', info: { name: 'First Subcategory', slug: 'first-slug' } }],
+      '1': [{ language: 'en', value: 'second-slug', info: { name: 'Second Subcategory', slug: 'second-slug' } }],
+    },
+    nami: [{ language: 'en', value: 'NAMI', info: {} }],
   },
 };
 
 describe('NAMI resource attributes', () => {
   test('extracts direct and nested NAMI attributes for the detail view', () => {
     expect(convertNAMIResourceAttributes(resource.attributes)).toStrictEqual([
-      { key: 'description', label: 'Resources-View-Description', value: 'Resource description' },
+      { key: 'description', label: 'Resources-View-Description', value: 'Resource description & details' },
       { key: 'website', label: 'Resources-View-Website', value: 'https://example.org' },
-      { key: 'topic', label: 'Resources-View-Topic', value: 'Crisis support' },
+      { key: 'topic', label: 'Resources-View-Topic', value: 'Crisis Support, Additional Support' },
+      { key: 'subcategories', label: 'Resources-View-Categories', value: 'First Subcategory, Second Subcategory' },
+      { key: 'nami', label: 'Resources-View-Nami', value: 'NAMI' },
     ]);
   });
 
-  test('returns the description for the search preview', () => {
-    expect(getNAMIResourceDescription(resource)).toBe('Resource description');
+  test('returns the description as plain text for the search preview', () => {
+    expect(getNAMIDescription(resource)).toBe('Resource description & details');
   });
 
   test('shows the description in search results', () => {
     render(<NAMIResourcePreviewAttributes resource={resource} />);
 
-    expect(screen.getByText('Resource description')).toBeInTheDocument();
+    expect(screen.getByText('Resource description & details')).toBeInTheDocument();
   });
 
   test('shows all mapped attribute groups on the resource detail page', () => {
@@ -75,6 +92,10 @@ describe('NAMI resource attributes', () => {
     expect(screen.getByText('Resources-View-Description')).toBeInTheDocument();
     expect(screen.getByText('Resources-View-Website')).toBeInTheDocument();
     expect(screen.getByText('Resources-View-Topic')).toBeInTheDocument();
-    expect(screen.getByText('Crisis support')).toBeInTheDocument();
+    expect(screen.getByText('Crisis Support, Additional Support')).toBeInTheDocument();
+    expect(screen.getByText('Resources-View-Categories')).toBeInTheDocument();
+    expect(screen.getByText('First Subcategory, Second Subcategory')).toBeInTheDocument();
+    expect(screen.getByText('Resources-View-Nami')).toBeInTheDocument();
+    expect(screen.queryByText('Do not display')).not.toBeInTheDocument();
   });
 });
