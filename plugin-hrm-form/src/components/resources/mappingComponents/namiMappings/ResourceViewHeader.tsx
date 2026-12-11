@@ -17,6 +17,7 @@
 import React from 'react';
 
 import type { ReferrableResource } from '../../../../services/ResourceService';
+import { convertNAMIResourceTitle } from './convertNAMIResourceAttributes';
 import { Row } from '../../../../styles';
 import { ResourceTitle } from '../../styles';
 import ResourceIdCopyButton from '../../ResourceIdCopyButton';
@@ -24,7 +25,7 @@ import ResourceIdCopyButton from '../../ResourceIdCopyButton';
 const ResourceViewHeader: React.FC<{ resource: ReferrableResource }> = ({ resource }) => (
   <Row style={{ justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
     <ResourceTitle data-testid="resource-title" style={{ margin: 0 }}>
-      {resource.name}
+      {convertNAMIResourceTitle(resource.name)}
     </ResourceTitle>
     <ResourceIdCopyButton resourceId={resource.id} />
   </Row>

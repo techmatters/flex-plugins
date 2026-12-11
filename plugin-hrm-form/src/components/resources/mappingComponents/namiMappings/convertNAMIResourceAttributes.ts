@@ -93,5 +93,8 @@ export const convertNAMIResourceAttributes = (attributes: Attributes, language =
     .filter(({ value }) => value);
 };
 
+export const convertNAMIResourceTitle = (title: ReferrableResource['name']) =>
+  convert(title ?? '', { wordwrap: false });
+
 export const getNAMIDescription = (resource: ReferrableResource) =>
   convertNAMIResourceAttributes(resource.attributes, 'en').find(({ key }) => key === 'description')?.value ?? '';

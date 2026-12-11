@@ -22,6 +22,7 @@ import { createStore } from 'redux';
 
 import {
   convertNAMIResourceAttributes,
+  convertNAMIResourceTitle,
   getNAMIDescription,
 } from '../../../components/resources/mappingComponents/namiMappings/convertNAMIResourceAttributes';
 import NAMIResourcePreviewAttributes from '../../../components/resources/mappingComponents/namiMappings/ResourcePreviewAttributes';
@@ -47,7 +48,7 @@ jest.mock('../../../components/resources/mappingComponents/ExpandableAttributeCo
 
 const resource: ReferrableResource = {
   id: 'resource-123',
-  name: 'Example resource',
+  name: '<p>Example <strong>resource</strong> &amp; support</p>',
   attributes: {
     description: [
       {
@@ -104,6 +105,10 @@ describe('NAMI resource attributes', () => {
     expect(getNAMIDescription(resource)).toBe('Resource description & details');
   });
 
+  test('converts the resource title from HTML to plain text', () => {
+    expect(convertNAMIResourceTitle(resource.name)).toBe('Example resource & support');
+  });
+
   test('shows the description in search results', () => {
     render(<NAMIResourcePreviewAttributes resource={resource} />);
 
@@ -135,7 +140,7 @@ describe('NAMI resource attributes', () => {
     const title = getByTestId('resource-title');
     const copyButton = getByTestId('copy-id-button');
 
-    expect(title).toHaveTextContent('Example resource');
+    expect(title).toHaveTextContent('Example resource & support');
     expect(title.parentElement).toBe(copyButton.parentElement);
     expect(title.parentElement).toHaveStyle({ justifyContent: 'space-between', alignItems: 'center' });
   });
