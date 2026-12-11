@@ -4,6 +4,9 @@
             "web"
         ],
         "definitionVersion": "<helpline shortcode>-v1",
+        "feature_flags": {
+            "use_twilio_lambda_to_send_messages": true
+        },
         "helplineLanguage": "en-US",
         "permissionConfig": "<helpline shortcode>"
     }

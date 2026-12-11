@@ -10,9 +10,15 @@ locals {
   local_config = {
     operating_hours_enforced_override     = true
     custom_task_routing_filter_expression = ""
+    workflow_vars = {
+      # Once all workers in accounts using these workflows have waitingForSpecificTask initialized,
+      # make the workflow checks unconditional and remove this migration flag.
+      respect_waiting_for_specific_task = "true"
+    }
     flow_vars = {
       custom_functions_url                                   = "https://custom-functions-4084.twil.io"
       usnm_recordings_url                                    = "https://usnm-recordings-v2-1724.twil.io"
+      recordings_url                                         = "https://recordings-staging.tl.techmatters.org/usnm"
       conversation_time_delay_function_sid                   = "ZH45e11e1929796c69c440a52f9692c085"
       is_task_in_queue_function_sid                          = "ZH39ee1bcce2b12e22091c0a0249f3a50b"
       cancel_pending_task_function_sid                       = "ZH373b00896c33f2d6343bfea6483de7eb"
@@ -78,14 +84,6 @@ locals {
         templatefile     = "/app/twilio-iac/helplines/usnm/templates/studio-flows/voice.tftpl"
         channel_flow_vars = {
         }
-        chatbot_unique_names = []
-      },
-      chat : {
-        messaging_mode       = "conversations"
-        channel_type         = "chat"
-        contact_identity     = ""
-        templatefile         = "/app/twilio-iac/helplines/usnm/templates/studio-flows/sms.tftpl"
-        channel_flow_vars    = {}
         chatbot_unique_names = []
       },
       sms : {
