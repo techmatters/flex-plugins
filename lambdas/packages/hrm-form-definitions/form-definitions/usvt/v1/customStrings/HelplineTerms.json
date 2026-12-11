@@ -1,0 +1,18 @@
+{
+  "terms": {
+    "child": {
+      "singular": "client",
+      "plural": "clients"
+    },
+    "counselor": {
+      "singular": "coordinator",
+      "plural": "coordinators"
+    }
+  },
+  "generated": {
+    "TakeOver-Confirm-Content": "This conversation will be transferred to you. The original coordinator will be removed.",
+    "Case-PerpetratorRelationship": "Relationship to client: ",
+    "ContactDetails-GeneralDetails-ChildHearAboutUs": "How did the client hear about us?",
+    "Resources-View-PrivateInformationWarning": "This information is private. Do not share with client."
+  }
+}

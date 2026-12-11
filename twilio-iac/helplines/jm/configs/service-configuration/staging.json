@@ -2,8 +2,7 @@
   "attributes": {
     "system_down" : false,
     "feature_flags": {
-      "enable_voice_recordings": true,
-      "enable_client_profiles": true
+      "enable_voice_recordings": true
     },
     "pdfImagesSource": "https://tl-public-chat-jm-stg.s3.amazonaws.com",
     "previous_ui_version": {

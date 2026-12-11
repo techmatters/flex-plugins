@@ -50,21 +50,21 @@ locals {
         templatefile = "/app/twilio-iac/helplines/usnm/templates/studio-flows/post-call-survey.tftpl"
         flow_vars = {
           conversation_service_sid = "IS459056d42cc944f295525b836610852c"
-          outbound_phone_number    = "62640"
+          outbound_phone_number    = "+18009506264"
         }
       },
       post_call_survey_es : {
         templatefile = "/app/twilio-iac/helplines/usnm/templates/studio-flows/post-call-survey-es.tftpl"
         flow_vars = {
           conversation_service_sid = "IS459056d42cc944f295525b836610852c"
-          outbound_phone_number    = "62640"
+          outbound_phone_number    = "+18009506264"
         }
       },
       post_call_survey_en : {
         templatefile = "/app/twilio-iac/helplines/usnm/templates/studio-flows/post-call-survey-en.tftpl"
         flow_vars = {
           conversation_service_sid = "IS459056d42cc944f295525b836610852c"
-          outbound_phone_number    = "62640"
+          outbound_phone_number    = "+18009506264"
         }
       }
     }

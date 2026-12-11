@@ -5,11 +5,7 @@
         "resources_base_url": "https://hrm-staging.tl.techmatters.org",
         "logo_url" : "https://aselo-logo.s3.amazonaws.com/200+transparent+background+no+TM+staging.png",
         "feature_flags": {
-            "enable_usch_resource_category_filters": true,
-            "use_twilio_lambda_adjust_capacity": true,
-            "use_twilio_lambda_janitor": true,
-            "use_twilio_lambda_to_transition_participants": true,
-            "use_twilio_lambda_transfers": true
+            "enable_usch_resource_category_filters": true
         },
         "postStudioFlows": {
             "${task_queues.master}": {
