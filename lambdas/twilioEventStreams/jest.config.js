@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2021-2023 Technology Matters
+ * Copyright (C) 2021-2026 Technology Matters
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published
  * by the Free Software Foundation, either version 3 of the License, or
@@ -14,17 +14,16 @@
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
 
-import type { Preview } from '@storybook/react';
-
-const preview: Preview = {
-  parameters: {
-    controls: {
-      matchers: {
-        color: /(background|color)$/i,
-        date: /Date$/i,
-      },
+module.exports = {
+  testTimeout: 30000,
+  preset: 'ts-jest',
+  rootDir: './',
+  maxWorkers: 1,
+  globals: {
+    'ts-jest': {
+      isolatedModules: true,
+      diagnostics: false,
     },
   },
+  reporters: ['default', 'jest-junit'],
 };
-
-export default preview;
