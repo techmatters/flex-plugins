@@ -14,6 +14,8 @@
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
 
+import { convert } from 'html-to-text';
+
 import type { Attributes, ReferrableResource } from '../../../../services/ResourceService';
 import { getAttributeDataFromList } from '../extractors';
 
@@ -26,7 +28,8 @@ const fieldLabels: Record<string, string> = {
   email: 'Resources-View-Email',
   additionalInfo: 'Resources-View-AdditionalInfo',
   category: 'Resources-View-Category',
-  subcategory: 'Resources-View-Subcategory',
+  subcategory: 'Resources-View-Categories',
+  subcategories: 'Resources-View-Categories',
   aselo: 'Resources-View-Aselo',
   language: 'Resources-View-Language',
   source: 'Resources-View-Source',
@@ -36,7 +39,22 @@ const fieldLabels: Record<string, string> = {
   audience: 'Resources-View-Audience',
   contentType: 'Resources-View-ContentType',
   postTag: 'Resources-View-PostTag',
+  nami: 'Resources-View-Nami',
 };
+
+const termAttributes = new Set([
+  'aselo',
+  'language',
+  'source',
+  'topic',
+  'mentalHealthConcern',
+  'mentalHealthDiagnosis',
+  'audience',
+  'contentType',
+  'postTag',
+  'subcategory',
+  'subcategories',
+]);
 
 const labelFor = (key: string) =>
   fieldLabels[key] ??
@@ -46,19 +64,19 @@ const labelFor = (key: string) =>
     .replace(/\b\w/g, character => character.toUpperCase())
     .replaceAll(' ', '')}`;
 
-const readValues = (value: Attributes[string], language: string): string[] => {
+const readValues = (value: Attributes[string], language: string, useInfoName = false): string[] => {
   if (Array.isArray(value)) {
     return value
       .map(attribute => {
         const localized = getAttributeDataFromList([attribute], language);
-        return (localized?.value ?? localized?.info?.text)?.toString();
+        return (useInfoName ? localized?.info?.name : localized?.value ?? localized?.info?.text)?.toString();
       })
       .filter(Boolean);
   }
   if (!value || typeof value !== 'object') {
     return [];
   }
-  return Object.values(value).flatMap(nested => readValues(nested, language));
+  return Object.values(value).flatMap(nested => readValues(nested, language, useInfoName));
 };
 
 export const convertNAMIResourceAttributes = (attributes: Attributes, language = 'en') => {
@@ -66,13 +84,17 @@ export const convertNAMIResourceAttributes = (attributes: Attributes, language =
     throw new Error('Invalid attributes to convert to NAMI resource');
   }
   return Object.entries(attributes)
+    .filter(([key]) => key.toLowerCase() !== 'categories')
     .map(([key, value]) => ({
       key,
       label: labelFor(key),
-      value: readValues(value, language).join('\n'),
+      value:
+        key === 'description'
+          ? convert(readValues(value, language).join('\n'), { wordwrap: false })
+          : readValues(value, language, termAttributes.has(key)).join(termAttributes.has(key) ? ', ' : '\n'),
     }))
     .filter(({ value }) => value);
 };
 
-export const getNAMIResourceDescription = (resource: ReferrableResource) =>
+export const getNAMIDescription = (resource: ReferrableResource) =>
   convertNAMIResourceAttributes(resource.attributes, 'en').find(({ key }) => key === 'description')?.value ?? '';
