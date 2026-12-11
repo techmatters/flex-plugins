@@ -94,10 +94,10 @@ const getMappingComponents = (): MappingComponents => {
     case 'CA': {
       return khpMappingComponents;
     }
-    case 'AS':
     case 'USCH': {
       return uschMappingComponents;
     }
+    case 'AS':
     case 'USNM': {
       return namiMappingComponents;
     }

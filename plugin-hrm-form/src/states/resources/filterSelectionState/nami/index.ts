@@ -31,8 +31,8 @@ export const referenceLocationsInitialState: NAMIReferenceLocationState = {
 };
 
 export const enum NAMIReferenceLocationList {
-  Categories = 'category',
-  Subcategories = 'subcategory',
+  Categories = 'categories',
+  Subcategories = 'subcategories',
 }
 
 export type NAMIFilterOptions = {
@@ -80,7 +80,7 @@ export const loadReferenceActionFunction = (list: string): LoadReferenceActionFu
   const attributes = await getDistinctStringAttributes({ key: list });
   const options = attributes.map(({ value, info }) => ({
     label:
-      info?.label ?? (list === NAMIReferenceLocationList.Subcategories ? value.split('/').slice(1).join('/') : value),
+      info?.name ?? (list === NAMIReferenceLocationList.Subcategories ? value.split('/').slice(1).join('/') : value),
     value,
   }));
   return { list, options: dedupAndSort(options) };
