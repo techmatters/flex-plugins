@@ -58,6 +58,10 @@ const resource: ReferrableResource = {
       },
     ],
     website: [{ language: 'en', value: 'https://example.org', info: {} }],
+    terms: {
+      '0': [{ language: 'en', value: 'term-one', info: { name: 'Crisis Intervention' } }],
+      '1': [{ language: 'en', value: 'term-two', info: { name: 'Family Support' } }],
+    },
     topic: {
       '0': [
         { language: 'en', value: 'term-slug', info: { id: 1, name: 'Crisis Support', slug: 'term-slug' } },
@@ -95,6 +99,7 @@ describe('NAMI resource attributes', () => {
     expect(convertNAMIResourceAttributes(resource.attributes)).toStrictEqual([
       { key: 'description', label: 'Resources-View-Description', value: 'Resource description & details' },
       { key: 'website', label: 'Resources-View-Website', value: 'https://example.org' },
+      { key: 'terms', label: 'Resources-View-Terms', value: 'Crisis Intervention, Family Support' },
       { key: 'topic', label: 'Resources-View-Topic', value: 'Crisis Support, Additional Support' },
       { key: 'subcategories', label: 'Resources-View-Categories', value: 'First Subcategory, Second Subcategory' },
       { key: 'nami', label: 'Resources-View-Nami', value: 'NAMI' },
@@ -120,6 +125,8 @@ describe('NAMI resource attributes', () => {
 
     expect(screen.getByText('Resources-View-Description')).toBeInTheDocument();
     expect(screen.getByText('Resources-View-Website')).toBeInTheDocument();
+    expect(screen.getByText('Resources-View-Terms')).toBeInTheDocument();
+    expect(screen.getByText('Crisis Intervention, Family Support')).toBeInTheDocument();
     expect(screen.getByText('Resources-View-Topic')).toBeInTheDocument();
     expect(screen.getByText('Crisis Support, Additional Support')).toBeInTheDocument();
     expect(screen.getByText('Resources-View-Categories')).toBeInTheDocument();
