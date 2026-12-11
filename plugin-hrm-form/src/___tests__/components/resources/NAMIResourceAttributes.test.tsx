@@ -17,6 +17,8 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/extend-expect';
+import { Provider } from 'react-redux';
+import { createStore } from 'redux';
 
 import {
   convertNAMIResourceAttributes,
@@ -51,8 +53,14 @@ const resource: ReferrableResource = {
     ],
     website: [{ language: 'en', value: 'https://example.org', info: {} }],
     topic: {
-      '0': [{ language: 'en', value: 'term-slug', info: { id: 1, name: 'Crisis Support', slug: 'term-slug' } }],
-      '1': [{ language: 'en', value: 'second-slug', info: { id: 2, name: 'Additional Support', slug: 'second-slug' } }],
+      '0': [
+        { language: 'en', value: 'term-slug', info: { id: 1, name: 'Crisis Support', slug: 'term-slug' } },
+        { language: 'es', value: 'term-slug', info: { id: 1, name: 'Apoyo en crisis', slug: 'term-slug' } },
+      ],
+      '1': [
+        { language: 'en', value: 'second-slug', info: { id: 2, name: 'Additional Support', slug: 'second-slug' } },
+        { language: 'es', value: 'second-slug', info: { id: 2, name: 'Apoyo adicional', slug: 'second-slug' } },
+      ],
     },
     categories: {
       '0': [{ language: 'en', value: 'do-not-display', info: { name: 'Do not display' } }],
@@ -63,6 +71,17 @@ const resource: ReferrableResource = {
     },
     nami: [{ language: 'en', value: 'NAMI', info: {} }],
   },
+};
+
+const renderNAMIResourceView = (locale: string) => {
+  const store = createStore(() => ({
+    'plugin-hrm-form': { configuration: { locale: { selected: locale } } },
+  }));
+  return render(
+    <Provider store={store}>
+      <NAMIResourceViewAttributes resource={resource} />
+    </Provider>,
+  );
 };
 
 describe('NAMI resource attributes', () => {
@@ -87,7 +106,7 @@ describe('NAMI resource attributes', () => {
   });
 
   test('shows all mapped attribute groups on the resource detail page', () => {
-    render(<NAMIResourceViewAttributes resource={resource} />);
+    renderNAMIResourceView('en-US');
 
     expect(screen.getByText('Resources-View-Description')).toBeInTheDocument();
     expect(screen.getByText('Resources-View-Website')).toBeInTheDocument();
@@ -97,5 +116,12 @@ describe('NAMI resource attributes', () => {
     expect(screen.getByText('First Subcategory, Second Subcategory')).toBeInTheDocument();
     expect(screen.getByText('Resources-View-Nami')).toBeInTheDocument();
     expect(screen.queryByText('Do not display')).not.toBeInTheDocument();
+  });
+
+  test('localizes the comma-separated terms using the selected UI language', () => {
+    renderNAMIResourceView('es-MX');
+
+    expect(screen.getByText('Apoyo en crisis, Apoyo adicional')).toBeInTheDocument();
+    expect(screen.queryByText('Apoyo en crisis')).not.toBeInTheDocument();
   });
 });
