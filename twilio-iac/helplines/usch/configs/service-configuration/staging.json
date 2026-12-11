@@ -6,6 +6,24 @@
         "logo_url" : "https://aselo-logo.s3.amazonaws.com/200+transparent+background+no+TM+staging.png",
         "feature_flags": {
             "enable_usch_resource_category_filters": true
+        },
+        "postStudioFlows": {
+            "${task_queues.master}": {
+                "flowTrigger": "inProgressCall",
+                "studioFlowSid": "${studio_flow_sids.post_call_survey_en}"
+            },
+            "${task_queues.advocate_line}": {
+                "flowTrigger": "inProgressCall",
+                "studioFlowSid": "${studio_flow_sids.post_call_survey_en}"
+            },
+            "${task_queues.courage_first}": {
+                "flowTrigger": "inProgressCall",
+                "studioFlowSid": "${studio_flow_sids.post_call_survey_en}"
+            },
+            "${task_queues.childhelp_spanish}": {
+                "flowTrigger": "inProgressCall",
+                "studioFlowSid": "${studio_flow_sids.post_call_survey_es}"
+            }
         }
     }
 }
