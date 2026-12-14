@@ -204,10 +204,15 @@ const transfersHandler: TaskRouterEventHandler = async (
       const result = await patchTaskAttributes(accountSid, taskSid, attributes => {
         const current = attributes.transferMeta;
         if (
-          current?.mode !== 'COLD' ||
-          current.transferStatus !== 'transferring' ||
-          current.originalTask !== eventTransferMeta.originalTask ||
-          current.originalReservation !== eventTransferMeta.originalReservation
+          !isColdTransferRecipientAccepted(
+            eventType,
+            taskChannelUniqueName,
+            taskSid,
+            reservationSid,
+            attributes,
+          ) ||
+          current?.originalTask !== eventTransferMeta.originalTask ||
+          current?.originalReservation !== eventTransferMeta.originalReservation
         ) {
           return attributes;
         }
