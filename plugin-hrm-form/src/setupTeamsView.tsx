@@ -29,8 +29,8 @@ export const setUpTeamsView = () => {
   TeamsView.setUpTeamsViewSorting();
   TeamsView.setUpTeamsViewFilters();
   TeamsView.setUpWorkerDirectoryFilters();
-  const { enableChatTakeovers, enableCallTakeovers } = getHrmConfig();
-  if (enableChatTakeovers || enableCallTakeovers) {
+  const { enableTakeovers } = getHrmConfig();
+  if (enableTakeovers) {
     Flex.Supervisor.TaskCanvasHeader.Content.addWrapper(OriginalComponent => props => (
       <>
         <OriginalComponent {...props} />
