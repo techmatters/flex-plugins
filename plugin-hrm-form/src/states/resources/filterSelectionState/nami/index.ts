@@ -77,10 +77,16 @@ const ensureFilterSelectionsAreValid = (
 });
 
 export const loadReferenceActionFunction = (list: string): LoadReferenceActionFunction => async () => {
-  const attributes = await getDistinctStringAttributes({ key: list });
+  const keys: Record<string, string> = {
+    [NAMIReferenceLocationList.Categories]: 'category',
+    [NAMIReferenceLocationList.Subcategories]: 'subcategory',
+  };
+  const attributes = await getDistinctStringAttributes({ key: keys[list] ?? list });
   const options = attributes.map(({ value, info }) => ({
     label:
-      info?.name ?? (list === NAMIReferenceLocationList.Subcategories ? value.split('/').slice(1).join('/') : value),
+      info?.label ??
+      info?.name ??
+      (list === NAMIReferenceLocationList.Subcategories ? value.split('/').slice(1).join('/') : value),
     value,
   }));
   return { list, options: dedupAndSort(options) };

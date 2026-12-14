@@ -78,6 +78,21 @@ describe('NAMI filter selection state', () => {
     expect(getDistinctStringAttributes).toHaveBeenCalledWith({ key: 'subcategory' });
   });
 
+  test('falls back to info.name and then the value when a label is unavailable', async () => {
+    mockGetDistinctStringAttributes.mockResolvedValue([
+      { value: 'Housing/Shelter', info: { name: 'Shelter name' }, language: 'en' },
+      { value: 'Housing/Food', language: 'en' },
+    ]);
+
+    await expect(loadReferenceActionFunction(NAMIReferenceLocationList.Subcategories)()).resolves.toStrictEqual({
+      list: NAMIReferenceLocationList.Subcategories,
+      options: [
+        { value: 'Housing/Food', label: 'Food' },
+        { value: 'Housing/Shelter', label: 'Shelter name' },
+      ],
+    });
+  });
+
   test('filters available subcategories by selected category', () => {
     const state = createSearchState();
     const nextState = handlerUpdateSearchFormAction(state, {
