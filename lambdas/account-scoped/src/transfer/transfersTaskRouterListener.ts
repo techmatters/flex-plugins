@@ -52,6 +52,23 @@ type TransferTaskAttributes = {
   flexInteractionChannelSid?: string;
 };
 
+const isColdTransferRecipientAccepted = (
+  eventType: EventType,
+  taskChannelUniqueName: string,
+  taskSid: string,
+  reservationSid: string | undefined,
+  taskAttributes: TransferTaskAttributes,
+) =>
+  eventType === RESERVATION_ACCEPTED &&
+  taskAttributes.transferMeta?.mode === 'COLD' &&
+  taskAttributes.transferMeta.transferStatus === 'transferring' &&
+  (taskChannelUniqueName === 'voice'
+    ? Boolean(
+        reservationSid &&
+          reservationSid !== taskAttributes.transferMeta.originalReservation,
+      )
+    : taskSid !== taskAttributes.transferMeta.originalTask);
+
 const isChatTransfer = (
   taskChannelUniqueName: string,
   taskAttributes: { transferMeta?: TransferMeta },
@@ -175,17 +192,15 @@ const transfersHandler: TaskRouterEventHandler = async (
     const workspaceSid = await getWorkspaceSid(accountSid);
 
     if (
-      eventType === RESERVATION_ACCEPTED &&
-      taskAttributes.transferMeta?.mode === 'COLD' &&
-      taskAttributes.transferMeta.transferStatus === 'transferring' &&
-      (taskChannelUniqueName === 'voice'
-        ? Boolean(
-            reservationSid &&
-              reservationSid !== taskAttributes.transferMeta.originalReservation,
-          )
-        : taskSid !== taskAttributes.transferMeta.originalTask)
+      isColdTransferRecipientAccepted(
+        eventType,
+        taskChannelUniqueName,
+        taskSid,
+        reservationSid,
+        taskAttributes,
+      )
     ) {
-      const eventTransferMeta = taskAttributes.transferMeta;
+      const eventTransferMeta = taskAttributes.transferMeta!;
       const result = await patchTaskAttributes(accountSid, taskSid, attributes => {
         const current = attributes.transferMeta;
         if (
