@@ -205,7 +205,7 @@ export const handleEvent = async (
         // This kicks another task updated event off on any flex client waiting to load the contact,
         return {
           ...attributes,
-          hrmContactReassignedTo: taskSid,
+          hrmContactReassignedTo: { taskSid, workerSid },
         };
       });
       return;
