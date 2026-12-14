@@ -33,6 +33,8 @@ import { EventFields } from '../taskrouter';
 import { getWorkspaceSid } from '@tech-matters/twilio-configuration';
 import { TransferMeta } from './hasTaskControl';
 import { transitionAgentParticipants } from '../conversation/interactionChannelParticipants';
+import { patchTaskAttributes } from '../task/patchTaskAttributes';
+import { isErr } from '@tech-matters/result-type';
 
 const DUMMY_CHANNEL_SID = 'CH00000000000000000000000000000000';
 
@@ -57,7 +59,8 @@ const isChatTransfer = (
   taskChannelUniqueName !== 'voice' &&
   taskAttributes.transferMeta &&
   taskAttributes.transferMeta.mode === 'COLD' &&
-  taskAttributes.transferMeta.transferStatus === 'accepted';
+  (taskAttributes.transferMeta.transferStatus === 'transferring' ||
+    taskAttributes.transferMeta.transferStatus === 'accepted');
 
 const isChatTransferToWorkerAccepted = (
   eventType: EventType,
@@ -106,7 +109,9 @@ const isVoiceTransferOriginalInWrapup = (
   eventType === RESERVATION_WRAPUP &&
   taskChannelUniqueName === 'voice' &&
   taskAttributes.transferMeta &&
-  taskAttributes.transferMeta.transferStatus === 'accepted';
+  (taskAttributes.transferMeta.transferStatus === 'accepted' ||
+    (taskAttributes.transferMeta.mode === 'COLD' &&
+      taskAttributes.transferMeta.transferStatus === 'transferring'));
 
 const isWarmVoiceTransferTimedOut = (
   eventType: EventType,
@@ -159,6 +164,7 @@ const transfersHandler: TaskRouterEventHandler = async (
       TaskChannelUniqueName: taskChannelUniqueName,
       TaskSid: taskSid,
       TaskAttributes: taskAttributesString,
+      ReservationSid: reservationSid,
     } = event;
 
     console.info(
@@ -167,6 +173,36 @@ const transfersHandler: TaskRouterEventHandler = async (
 
     const taskAttributes: TransferTaskAttributes = JSON.parse(taskAttributesString);
     const workspaceSid = await getWorkspaceSid(accountSid);
+
+    if (
+      eventType === RESERVATION_ACCEPTED &&
+      taskAttributes.transferMeta?.mode === 'COLD' &&
+      taskAttributes.transferMeta.transferStatus === 'transferring' &&
+      (taskChannelUniqueName === 'voice'
+        ? Boolean(
+            reservationSid &&
+              reservationSid !== taskAttributes.transferMeta.originalReservation,
+          )
+        : taskSid !== taskAttributes.transferMeta.originalTask)
+    ) {
+      const eventTransferMeta = taskAttributes.transferMeta;
+      const result = await patchTaskAttributes(accountSid, taskSid, attributes => {
+        const current = attributes.transferMeta;
+        if (
+          current?.mode !== 'COLD' ||
+          current.transferStatus !== 'transferring' ||
+          current.originalTask !== eventTransferMeta.originalTask ||
+          current.originalReservation !== eventTransferMeta.originalReservation
+        ) {
+          return attributes;
+        }
+        return {
+          ...attributes,
+          transferMeta: { ...current, transferStatus: 'accepted' },
+        };
+      });
+      if (isErr(result)) throw new Error(result.message);
+    }
 
     if (
       isChatTransferToWorkerAccepted(eventType, taskChannelUniqueName, taskAttributes)

@@ -109,7 +109,7 @@ describe('Transfer mode, status and conditionals helpers', () => {
           {
             transferMeta: {
               transferStatus: transferStatuses.accepted,
-              transferModes: transferModes.cold,
+              mode: transferModes.cold,
               sidWithTaskControl: 'AN SID',
             },
           },
@@ -123,7 +123,7 @@ describe('Transfer mode, status and conditionals helpers', () => {
           {
             transferMeta: {
               transferStatus: transferStatuses.accepted,
-              transferModes: transferModes.cold,
+              mode: transferModes.cold,
               sidWithTaskControl: 'AN SID',
             },
           },
@@ -157,7 +157,13 @@ describe('Transfer mode, status and conditionals helpers', () => {
   test('shouldShowTransferControls', async () => {
     const task1 = createTask({ transferMeta: { originalReservation: 'task1' } }, { sid: 'task1' });
     const task2 = createTask(
-      { transferMeta: { originalReservation: 'task1', transferStatus: transferStatuses.transferring } },
+      {
+        transferMeta: {
+          originalReservation: 'task1',
+          transferStatus: transferStatuses.transferring,
+          mode: transferModes.warm,
+        },
+      },
       { sid: 'task2' },
     );
     const task2Accepted = await acceptTask(task2);
@@ -193,6 +199,12 @@ describe('Transfer mode, status and conditionals helpers', () => {
     expect(TransferHelpers.shouldShowTransferControls(task4c)).toBe(false); // accepted
     expect(TransferHelpers.shouldShowTransferControls(task4r)).toBe(false); // rejected
     expect(TransferHelpers.shouldShowTransferControls(task5)).toBe(true); // ok
+    const coldTask = {
+      ...task5,
+      attributes: { ...task5.attributes, transferMeta: { ...task5.attributes.transferMeta, mode: transferModes.cold } },
+    };
+    expect(TransferHelpers.isTransferring(coldTask)).toBe(true);
+    expect(TransferHelpers.shouldShowTransferControls(coldTask)).toBe(false);
   });
 
   test('hasTaskControl', async () => {
@@ -354,7 +366,7 @@ describe('Kick, close and helpers', () => {
       originalCounselor: 'worker1',
       originalCounselorName: counselorName,
       originalConversationSid: 'channel1',
-      transferStatus: transferStatuses.accepted,
+      transferStatus: transferStatuses.transferring,
       mode: transferModes.cold,
       sidWithTaskControl: 'WR00000000000000000000000000000000',
       targetType: 'worker',

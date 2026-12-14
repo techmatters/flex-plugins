@@ -33,9 +33,13 @@ import {
 } from '../../../src/taskrouter/eventTypes';
 import { TaskContext, TaskInstance } from 'twilio/lib/rest/taskrouter/v1/workspace/task';
 import { WorkspaceContext } from 'twilio/lib/rest/taskrouter/v1/workspace';
+import { patchTaskAttributes } from '../../../src/task/patchTaskAttributes';
 
 jest.mock('@tech-matters/twilio-configuration', () => ({
   getWorkspaceSid: jest.fn().mockResolvedValue('WSut'),
+}));
+jest.mock('../../../src/task/patchTaskAttributes', () => ({
+  patchTaskAttributes: jest.fn().mockResolvedValue({ status: 'success' }),
 }));
 
 const ORIGINAL_TASK_SID = 'WToriginal';
@@ -44,7 +48,7 @@ const CHANNEL_SID = 'CHchannel';
 
 const buildTransferMeta = (overrides: Record<string, unknown> = {}) => ({
   mode: 'COLD' as const,
-  transferStatus: 'accepted' as const,
+  transferStatus: 'transferring' as const,
   sidWithTaskControl: ORIGINAL_RESERVATION_SID,
   originalReservation: ORIGINAL_RESERVATION_SID,
   originalTask: ORIGINAL_TASK_SID,
@@ -172,6 +176,95 @@ describe('transfersTaskRouterListener', () => {
       assignmentStatus: 'completed',
       reason: 'task transferred accepted',
     });
+    expect(patchTaskAttributes).toHaveBeenCalledWith(
+      TEST_ACCOUNT_SID,
+      TEST_TASK_SID,
+      expect.any(Function),
+    );
+    const patch = (patchTaskAttributes as jest.Mock).mock.calls[0][2];
+    expect(patch({ other: 'value', transferMeta: buildTransferMeta() })).toEqual({
+      other: 'value',
+      transferMeta: buildTransferMeta({ transferStatus: 'accepted' }),
+    });
+    const newer = { transferMeta: buildTransferMeta({ originalReservation: 'WRnew' }) };
+    expect(patch(newer)).toEqual(newer);
+  });
+
+  test('chat transfer to queue is accepted only when a reservation is accepted', async () => {
+    await handleEvent(
+      newEventFields('chat', RESERVATION_ACCEPTED, {
+        transferMeta: buildTransferMeta(),
+        transferTargetType: 'queue',
+      }),
+      TEST_ACCOUNT_SID,
+      client,
+    );
+    expect(patchTaskAttributes).toHaveBeenCalledWith(
+      TEST_ACCOUNT_SID,
+      TEST_TASK_SID,
+      expect.any(Function),
+    );
+    expect(mockUpdateTask).not.toHaveBeenCalled();
+  });
+
+  test('cold voice recipient acceptance updates status, but original reservation acceptance does not', async () => {
+    const event = newEventFields('voice', RESERVATION_ACCEPTED, {
+      transferMeta: buildTransferMeta({ originalTask: TEST_TASK_SID }),
+    });
+    await handleEvent(
+      { ...event, ReservationSid: ORIGINAL_RESERVATION_SID },
+      TEST_ACCOUNT_SID,
+      client,
+    );
+    expect(patchTaskAttributes).not.toHaveBeenCalled();
+
+    await handleEvent(
+      { ...event, ReservationSid: 'WRrecipient' },
+      TEST_ACCOUNT_SID,
+      client,
+    );
+    expect(patchTaskAttributes).toHaveBeenCalledWith(
+      TEST_ACCOUNT_SID,
+      TEST_TASK_SID,
+      expect.any(Function),
+    );
+    const patch = (patchTaskAttributes as jest.Mock).mock.calls[0][2];
+    expect(
+      patch({ transferMeta: buildTransferMeta({ originalTask: TEST_TASK_SID }) })
+        .transferMeta.transferStatus,
+    ).toBe('accepted');
+    const rejected = { transferMeta: buildTransferMeta({ transferStatus: 'rejected' }) };
+    expect(patch(rejected)).toEqual(rejected);
+  });
+
+  test('warm voice acceptance does not complete the transfer', async () => {
+    const event = newEventFields('voice', RESERVATION_ACCEPTED, {
+      transferMeta: buildTransferMeta({ mode: 'WARM' }),
+    });
+    await handleEvent(
+      { ...event, ReservationSid: 'WRrecipient' },
+      TEST_ACCOUNT_SID,
+      client,
+    );
+    expect(patchTaskAttributes).not.toHaveBeenCalled();
+  });
+
+  test('cold transfer acceptance reports patch failures', async () => {
+    (patchTaskAttributes as jest.Mock).mockResolvedValueOnce({
+      _tag: 'Result',
+      status: 'error',
+      message: 'patch failed',
+    });
+    await expect(
+      handleEvent(
+        newEventFields('chat', RESERVATION_ACCEPTED, {
+          transferMeta: buildTransferMeta(),
+          transferTargetType: 'queue',
+        }),
+        TEST_ACCOUNT_SID,
+        client,
+      ),
+    ).rejects.toThrow('patch failed');
   });
 
   test('chat transfer to queue complete (TASK_QUEUE_ENTERED) - completes original task', async () => {
@@ -192,6 +285,7 @@ describe('transfersTaskRouterListener', () => {
       assignmentStatus: 'completed',
       reason: 'task transferred into queue',
     });
+    expect(patchTaskAttributes).not.toHaveBeenCalled();
   });
 
   test('chat transfer to worker rejected (RESERVATION_REJECTED) - cancels rejected task and updates both tasks', async () => {
@@ -316,6 +410,19 @@ describe('transfersTaskRouterListener', () => {
       client,
     );
 
+    expect(mockUpdateReservation).toHaveBeenCalledWith({
+      reservationStatus: 'completed',
+    });
+  });
+
+  test('cold voice original wrapup while transferring completes original reservation', async () => {
+    await handleEvent(
+      newEventFields('voice', RESERVATION_WRAPUP, {
+        transferMeta: buildTransferMeta(),
+      }),
+      TEST_ACCOUNT_SID,
+      client,
+    );
     expect(mockUpdateReservation).toHaveBeenCalledWith({
       reservationStatus: 'completed',
     });

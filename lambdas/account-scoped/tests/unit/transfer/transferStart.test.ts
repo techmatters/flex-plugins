@@ -282,7 +282,7 @@ describe('transferStartHandler', () => {
       originalCounselorName: 'Original Counselor',
       originalConversationSid: CHANNEL_SID,
       sidWithTaskControl: DUMMY_RESERVATION_SID,
-      transferStatus: 'accepted',
+      transferStatus: 'transferring',
       mode: 'COLD',
       targetType: 'worker',
     };
@@ -473,7 +473,7 @@ describe('transferStartHandler', () => {
       initiatingWorkerSid: ORIGINAL_WORKER_SID,
       originalReservation: ORIGINAL_RESERVATION_SID,
       sidWithTaskControl: DUMMY_RESERVATION_SID,
-      transferStatus: 'accepted',
+      transferStatus: 'transferring',
     });
     const createdAttributes =
       mockCreateInvite.mock.calls[0][0].routing.properties.attributes;
