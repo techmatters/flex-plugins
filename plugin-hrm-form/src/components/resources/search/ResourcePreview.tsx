@@ -16,6 +16,7 @@
 /* eslint-disable react/jsx-max-depth */
 /* eslint-disable react/prop-types */
 import React from 'react';
+import { convert } from 'html-to-text';
 
 import { Flex } from '../../../styles';
 import { ResourcePreviewHeaderText, ResourcePreviewWrapper } from '../styles';
@@ -52,7 +53,7 @@ const ResourcePreview: React.FC<Props> = ({ resourceResult, onClickViewResource 
                 onClick={onClickViewResource}
                 data-testid="resource-name"
               >
-                <ResourcePreviewHeaderText>{name}</ResourcePreviewHeaderText>
+                <ResourcePreviewHeaderText>{convert(name)}</ResourcePreviewHeaderText>
               </StyledLink>
               {/* </Flex>*/}
               <Flex style={{ justifyContent: 'flex-end' }}>
