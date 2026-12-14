@@ -12,50 +12,8 @@
     "category": "data"
   },
   {
-    "name": "disconnected",
-    "label": "Disconnected Number",
-    "type": "button",
-    "category": "non-data"
-  },
-  {
-    "name": "noanswer",
-    "label": "No Answer",
-    "type": "button",
-    "category": "non-data"
-  },
-  {
-    "name": "droped",
-    "label": "Untentional Hangup",
-    "type": "button",
-    "category": "non-data"
-  },
-  {
-    "name": "hangup",
-    "label": "Intentional Hangup",
-    "type": "button",
-    "category": "non-data"
-  },
-  {
-    "name": "wrongnumber",
-    "label": "Wrong Number",
-    "type": "button",
-    "category": "non-data"
-  },
-  {
     "name": "abusive",
     "label": "Abusive",
-    "type": "button",
-    "category": "non-data"
-  },
-  {
-    "name": "network",
-    "label": "Network Challenges",
-    "type": "button",
-    "category": "non-data"
-  },
-  {
-    "name": "information",
-    "label": "Other Information",
     "type": "button",
     "category": "non-data"
   },
@@ -66,20 +24,86 @@
     "category": "non-data"
   },
   {
-    "name": "thanks",
-    "label": "Thank You Childline",
+    "name": "complaints",
+    "label": "Complaints about Childline",
     "type": "button",
     "category": "non-data"
   },
   {
-    "name": "playing",
-    "label": "Playing with Phone",
+    "name": "dcaBinga",
+    "label": "DCA - Binga",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "dcaTsholotsho",
+    "label": "DCA - Tsholotsho",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "droped",
+    "label": "Dropped Calls",
     "type": "button",
     "category": "non-data"
   },
   {
     "name": "silent",
     "label": "Inaudible",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "network",
+    "label": "Network Challenges",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "noanswer",
+    "label": "No answer",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "other",
+    "label": "Other",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "playing",
+    "label": "Playing with phone",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "questions",
+    "label": "Questions about Childline",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "information",
+    "label": "Questions on other information",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "thanks",
+    "label": "Thanking Childline",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "wanttotalk",
+    "label": "Want to talk",
+    "type": "button",
+    "category": "non-data"
+  },
+  {
+    "name": "wrongnumber",
+    "label": "Wrong Number",
     "type": "button",
     "category": "non-data"
   }
