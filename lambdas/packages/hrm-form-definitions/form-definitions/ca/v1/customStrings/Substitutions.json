@@ -211,7 +211,7 @@
   "Nature of Crisis - Title": "Nature of Crisis should include:",
   "Nature of Crisis - Description": "-Reason for initiating the ER\n-Risks present and safety plans created, if any\n-Identifying information of all parties involved\n-Agencies contacted and location (e.g., Peel Regional Police)\n-Include: Badge/operator number, Event/incident number, Intake worker name + Reference/File # (if MR)\n-(Optional) Share additional supporting details or historical context relevant to the report. \nAfter completing this section, ensure you complete other sections of the Emergency Referral Form.",
   "Conference-PhoneInputDialog-QuickDialItem/InterpreterLine": "Interpreter Line, 1-844-211-6695",
-  "Conference-PhoneInputDialog-QuickDialItem/Northern911En": "Northern 911 EN - For 988 EN only, 1-855-223-5559"
+  "Conference-PhoneInputDialog-QuickDialItem/Northern911En": "Northern 911 EN - For 988 EN only, 1-855-223-5559",
   "Conference-PhoneInputDialog-QuickDialItem/Northern911Fr": "Northern 911 FR - For 988 FR only, 1-855-782-5354"
   
   },
