@@ -18,8 +18,9 @@ import React from 'react';
 
 import type { ReferrableResource } from '../../../../services/ResourceService';
 import ExpandableAttributeContent from '../ExpandableAttributeContent';
-import { ResourceAttributeContent } from '../../styles';
+import { ResourceAttributesColumn } from '../../styles';
 import { getNAMIDescription } from './convertNAMIResourceAttributes';
+import { PreviewRow } from '../../../search/styles';
 
 const ResourcePreviewAttributes: React.FC<{ resource: ReferrableResource }> = ({ resource }) => {
   const description = getNAMIDescription(resource);
@@ -27,9 +28,11 @@ const ResourcePreviewAttributes: React.FC<{ resource: ReferrableResource }> = ({
     return null;
   }
   return (
-    <ResourceAttributeContent>
-      <ExpandableAttributeContent expandLinkText="ReadMore" collapseLinkText="ReadLess" content={description} />
-    </ResourceAttributeContent>
+    <PreviewRow>
+      <ResourceAttributesColumn style={{ paddingLeft: 0, marginLeft: 0, alignSelf: 'baseline' }}>
+        <ExpandableAttributeContent expandLinkText="ReadMore" collapseLinkText="ReadLess" content={description} />
+      </ResourceAttributesColumn>
+    </PreviewRow>
   );
 };
 

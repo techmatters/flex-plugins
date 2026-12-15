@@ -78,8 +78,8 @@ const ensureFilterSelectionsAreValid = (
 
 export const loadReferenceActionFunction = (list: string): LoadReferenceActionFunction => async () => {
   const keys: Record<string, string> = {
-    [NAMIReferenceLocationList.Categories]: 'category',
-    [NAMIReferenceLocationList.Subcategories]: 'subcategory',
+    [NAMIReferenceLocationList.Categories]: 'categories',
+    [NAMIReferenceLocationList.Subcategories]: 'subcategories',
   };
   const attributes = await getDistinctStringAttributes({ key: keys[list] ?? list });
   const options = attributes.map(({ value, info }) => ({

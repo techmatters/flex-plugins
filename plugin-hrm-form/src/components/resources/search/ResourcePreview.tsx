@@ -18,7 +18,7 @@
 import React from 'react';
 import { convert } from 'html-to-text';
 
-import { Flex } from '../../../styles';
+import { Column, Flex } from '../../../styles';
 import { ResourcePreviewHeaderText, ResourcePreviewWrapper } from '../styles';
 import { PreviewRow } from '../../search/styles';
 import { StyledLink } from '../../../styles/buttons';
@@ -44,24 +44,21 @@ const ResourcePreview: React.FC<Props> = ({ resourceResult, onClickViewResource 
   return (
     <Flex>
       <ResourcePreviewWrapper>
-        <div>
-          <PreviewRow>
-            <Flex justifyContent="space-between" style={{ width: '100%' }}>
-              <StyledLink
-                underline={true}
-                style={{ width: '70%', marginInlineEnd: 10, justifyContent: 'left' }}
-                onClick={onClickViewResource}
-                data-testid="resource-name"
-              >
-                <ResourcePreviewHeaderText>{convert(name)}</ResourcePreviewHeaderText>
-              </StyledLink>
-              {/* </Flex>*/}
-              <Flex style={{ justifyContent: 'flex-end' }}>
-                <ResourceIdCopyButton resourceId={id} />
-              </Flex>
-            </Flex>
-          </PreviewRow>
-        </div>
+        <PreviewRow style={{ justifyContent: 'space-between', marginTop: 20 }}>
+          <Column style={{ overflow: 'clip', maxWidth: '80%' }}>
+            <StyledLink
+              underline={true}
+              style={{ marginInlineEnd: 10, justifyContent: 'left', alignSelf: 'start', whiteSpace: 'wrap' }}
+              onClick={onClickViewResource}
+              data-testid="resource-name"
+            >
+              <ResourcePreviewHeaderText>{convert(name)}</ResourcePreviewHeaderText>
+            </StyledLink>
+          </Column>
+          <Column style={{ justifyContent: 'flex-end' }}>
+            <ResourceIdCopyButton resourceId={id} />
+          </Column>
+        </PreviewRow>
         <ResourcePreviewAttributes resource={resourceResult} />
       </ResourcePreviewWrapper>
     </Flex>

@@ -102,7 +102,7 @@ const ResourceSearchFilters: React.FC = () => {
         </ResourcesSearchFormFilterHeader>
         <Row
           data-testid="nami-category-filters"
-          style={{ marginTop: '10px', marginBottom: '10px', justifyContent: 'center', gap: '60px' }}
+          style={{ marginTop: '10px', marginBottom: '10px', gap: '60px', justifyContent: 'space-evenly' }}
         >
           {dropdown('category', filterOptions.category || [])}
           {dropdown('subcategory', filterOptions.subcategory || [])}
