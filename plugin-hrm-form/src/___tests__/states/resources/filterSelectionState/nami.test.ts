@@ -63,7 +63,7 @@ describe('NAMI filter selection state', () => {
       list: NAMIReferenceLocationList.Categories,
       options: [{ value: 'Housing', label: 'Housing services' }],
     });
-    expect(getDistinctStringAttributes).toHaveBeenCalledWith({ key: 'category' });
+    expect(getDistinctStringAttributes).toHaveBeenCalledWith({ key: 'categories' });
   });
 
   test('loads subcategories with their full path as the value and label from info', async () => {
@@ -75,7 +75,7 @@ describe('NAMI filter selection state', () => {
       list: NAMIReferenceLocationList.Subcategories,
       options: [{ value: 'Housing/Shelter', label: 'Shelter services' }],
     });
-    expect(getDistinctStringAttributes).toHaveBeenCalledWith({ key: 'subcategory' });
+    expect(getDistinctStringAttributes).toHaveBeenCalledWith({ key: 'subcategories' });
   });
 
   test('falls back to info.name and then the value when a label is unavailable', async () => {

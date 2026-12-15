@@ -73,7 +73,7 @@ test('displays the category and subcategory dropdowns side by side and centered'
   );
 
   const filters = screen.getByTestId('nami-category-filters');
-  expect(filters).toHaveStyle({ justifyContent: 'center', gap: '60px' });
+  expect(filters).toHaveStyle({ justifyContent: 'space-evenly', gap: '60px' });
   expect(filters.children).toHaveLength(2);
   expect(filters.children[0]).toHaveStyle({ width: '50%', maxWidth: '250px' });
   expect(filters.children[1]).toHaveStyle({ width: '50%', maxWidth: '250px' });
