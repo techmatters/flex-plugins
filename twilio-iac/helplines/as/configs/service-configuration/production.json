@@ -1,5 +1,6 @@
 {
     "attributes": {
+        "definitionVersion": "as-v4",
         "feature_flags": {
         },
         "permissionConfig": "demo",
