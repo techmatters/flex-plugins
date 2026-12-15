@@ -34,7 +34,11 @@ export const isColdTransfer = (task: ITask) =>
 
 export const isTransferring = (task: ITask) => {
   const { transferMeta } = task.attributes;
-  return Boolean(transferMeta && transferMeta.transferStatus === transferStatuses.transferring);
+  return (
+    Boolean(transferMeta?.transferStatus === transferStatuses.transferring) &&
+    // Sometimes task attributes are left in a stale state in the supervisor view
+    !(TaskHelper.isCallTask(task) && TaskHelper.isTaskAccepted(task) && transferMeta.mode === transferModes.cold)
+  );
 };
 
 export const shouldShowTransferButton = (task: ITask) =>
