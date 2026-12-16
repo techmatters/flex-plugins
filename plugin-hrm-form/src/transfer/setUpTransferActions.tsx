@@ -218,7 +218,7 @@ export const setUpTransferActions = (setupObject: SetupObject) => {
       console.error('Failed to accept self-initiated takeover', error);
     });
   });
-  if (setupObject.enableCallTakeovers) {
+  if (setupObject.enableTakeovers) {
     setUpCallTakeoverRequests(Manager.getInstance().workerClient);
   }
 };
