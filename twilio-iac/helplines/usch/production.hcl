@@ -49,7 +49,8 @@ locals {
 
       #Common - Voice
       # Courage First -  Voice
-      # ChildHelp -  Voice
+      recordings_url = "https://recordings-production.tl.techmatters.org/usch"
+      # ChildHelp -  Voice: every message plays its recording from recordings_url
 
     }
     //Serverless -- to allow enabling the operating hours check on this staging account.

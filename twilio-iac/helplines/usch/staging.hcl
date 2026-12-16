@@ -110,7 +110,7 @@ locals {
       voice_childhelp : {
         channel_type     = "voice"
         contact_identity = ""
-        templatefile     = "/app/twilio-iac/helplines/usch/templates/studio-flows/voice-childhelp-sd-staging.tftpl"
+        templatefile     = "/app/twilio-iac/helplines/usch/templates/studio-flows/voice-childhelp-sd.tftpl"
         channel_flow_vars = {
         }
         chatbot_unique_names = []
