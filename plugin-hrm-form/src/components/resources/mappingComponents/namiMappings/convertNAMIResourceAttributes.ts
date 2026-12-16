@@ -89,6 +89,9 @@ export const convertNAMIResourceAttributes = (attributes: Attributes, language =
     throw new Error('Invalid attributes to convert to NAMI resource');
   }
   return Object.entries(attributes)
+    .flatMap<[string, Attributes[string]]>(([key, value]) =>
+      key === 'terms' && !Array.isArray(value) ? Object.entries(value) : [[key, value]],
+    )
     .filter(([key]) => key.toLowerCase() !== 'categories')
     .map(([key, value]) => ({
       key,
