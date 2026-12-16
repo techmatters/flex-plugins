@@ -14,6 +14,8 @@ locals {
     enable_post_survey         = true
     enable_external_recordings = true
     permission_config          = "usch"
+    # TaskRouter events go to the account-scoped lambda (needed for the voice post-call survey trigger)
+    enable_lambda_event_callback_url = true
 
     channel_attributes = {
       webchat                            = "/app/twilio-iac/helplines/usch/templates/channel-attributes/webchat.tftpl",
@@ -110,6 +112,35 @@ locals {
       //cf : ["post_survey"]
 
     }
+    # Voice post-call surveys: the caller is sent here after the counselor leaves the call
+    # (postStudioFlows in configs/service-configuration/<environment>.json)
+    studio_flows = {
+      post_call_survey_en : {
+        templatefile = "/app/twilio-iac/helplines/usch/templates/studio-flows/post-call-survey.tftpl"
+        flow_vars = {
+          say_language                            = "en-US"
+          say_voice                               = "Polly.Joanna"
+          play_message_voice_post_survey_intro    = "Thank you for calling. Please stay on the line for a short, anonymous, optional survey. You can hang up at any time."
+          gather_input_voice_experience_rating    = "How would you rate your experience? Select 1 for excellent, 2 for good, 3 for fair, and 4 for poor."
+          gather_input_voice_feel_supported       = "I felt supported and respected by the person who helped me. Select 1 for yes and 2 for no."
+          gather_input_voice_better_prepared      = "I feel better prepared to deal with my situation after this conversation. Select 1 for yes and 2 for no."
+          play_message_voice_post_survey_complete = "Thank you for contacting the hotline. Feel free to reach out again if you need additional support."
+        }
+      },
+      post_call_survey_es : {
+        templatefile = "/app/twilio-iac/helplines/usch/templates/studio-flows/post-call-survey.tftpl"
+        flow_vars = {
+          say_language                            = "es-US"
+          say_voice                               = "Polly.Lupe"
+          play_message_voice_post_survey_intro    = "Gracias por llamar. Por favor permanece en la línea para responder una breve encuesta anónima y opcional. Puedes colgar en cualquier momento."
+          gather_input_voice_experience_rating    = "¿Cómo calificarías tu experiencia? Marca 1 para excelente, 2 para buena, 3 para regular y 4 para mala."
+          gather_input_voice_feel_supported       = "Sentí apoyo y respeto por parte de la persona que me atendió. Marca 1 para sí y 2 para no."
+          gather_input_voice_better_prepared      = "Me siento con más herramientas para enfrentar mi situación después de esta conversación. Marca 1 para sí y 2 para no."
+          play_message_voice_post_survey_complete = "Gracias por comunicarte con la línea de ayuda. No dudes en volver a llamarnos si necesitas más apoyo."
+        }
+      }
+    }
+
     s3_lifecycle_rules = {
       transcripts_expiry : {
         id                 = "Transcripts Data Expiration Rule"
