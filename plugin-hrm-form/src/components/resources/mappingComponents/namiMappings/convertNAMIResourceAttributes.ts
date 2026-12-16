@@ -69,8 +69,14 @@ const labelFor = (key: string) =>
 const readValues = (value: Attributes[string], language: string, useInfoName = false): string[] => {
   if (Array.isArray(value)) {
     const localized = getAttributeDataFromList(value, language);
-    const result = useInfoName ? localized?.info?.name : localized?.value ?? localized?.info?.text;
-    return result ? [result.toString()] : [];
+    return value
+      .filter(item => item?.language === localized?.language)
+      .flatMap(item => {
+        const result = useInfoName
+          ? item?.info?.label ?? item?.info?.name ?? item?.value
+          : item?.value ?? item?.info?.text;
+        return result ? [result.toString()] : [];
+      });
   }
   if (!value || typeof value !== 'object') {
     return [];
