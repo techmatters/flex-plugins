@@ -105,6 +105,7 @@ locals {
 
     lex_v2_bot_languages = {
       en_USCH : ["pre_survey", "post_survey"]
+      es_USCH : ["pre_survey", "post_survey"]
       //ch : ["post_survey"],
       //cf : ["post_survey"]
 
