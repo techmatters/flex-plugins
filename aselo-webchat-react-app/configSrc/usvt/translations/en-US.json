@@ -1,10 +1,12 @@
 {
-    "WelcomeMessage": "Welcome to Aselo!",
-    "MessageCanvasTrayContent": "",
-    "MessageInputDisabledReasonHold": "Please hold for a counsellor.",
-    "AutoFirstMessage": "Incoming webchat contact from",
-    "PreEngagementDescription": "Let's get started",
-    "WhatIsYourHelpline": "What is your helpline?",
-    "SelectHelpline": "Select helpline",
-    "LetsChat": "Let's chat!"
+  "WelcomeMessage": "Welcome to Aselo!",
+  "MessageCanvasTrayContent": "",
+  "MessageInputDisabledReasonHold": "Please hold for a counsellor.",
+  "AutoFirstMessage": "Incoming webchat contact from",
+  "PreEngagementDescription": "Let's get started",
+  "WhatIsYourHelpline": "What is your helpline?",
+  "SelectHelpline": "Select helpline",
+  "LetsChat": "Let's chat!",
+  "PreEngagementPhase-Form-Description": "Chat is monitored from 8:30am to 4:30pm. Mon/Fri",
+  "Header-TitleBar-Title": "Confidential Chat With Us"
 }

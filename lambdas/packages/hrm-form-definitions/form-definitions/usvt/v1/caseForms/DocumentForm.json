@@ -13,10 +13,8 @@
   {
     "name": "comments",
     "label": "Comments",
-    "type": "textarea",
+    "type": "input",
     "placeholder": "",
-    "rows": 20,
-    "width": 289,
     "isPII": true
   }
 ]

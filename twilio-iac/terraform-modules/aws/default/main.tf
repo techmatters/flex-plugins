@@ -54,22 +54,40 @@ resource "aws_s3_bucket_lifecycle_configuration" "docs" {
       days_after_initiation = 7
     }
   }
+
+  # Removes delete markers that no longer have any versions behind them
+  rule {
+    id     = "remove-expired-object-delete-markers"
+    status = "Enabled"
+
+    filter {}
+
+    expiration {
+      expired_object_delete_marker = true
+    }
+  }
+
   dynamic "rule" {
     for_each = var.s3_lifecycle_rules
     content {
       id     = rule.value.id
       status = "Enabled"
-      
+
       filter {
         prefix = rule.value.prefix
       }
 
+      # Versioned bucket: this only adds a delete marker; the data becomes a noncurrent version
       expiration {
         days = rule.value.expiration_in_days
       }
+
+      # Permanently deletes the noncurrent version after the grace period
+      noncurrent_version_expiration {
+        noncurrent_days = coalesce(rule.value.noncurrent_expiration_in_days, 1)
+      }
     }
   }
-
 }
 resource "aws_s3_bucket_public_access_block" "docs" {
   bucket                  = aws_s3_bucket.docs.id
@@ -109,28 +127,6 @@ resource "aws_s3_bucket_ownership_controls" "docs" {
     object_ownership = "ObjectWriter"
   }
 }
-/*
-resource "aws_s3_bucket_lifecycle_configuration" "s3_lifecycle_rules" {
-  bucket = aws_s3_bucket.docs.bucket
-  provider = aws.bucket
-
-  dynamic "rule" {
-    for_each = var.s3_lifecycle_rules
-    content {
-      id     = rule.value.id
-      status = "Enabled"
-      
-      filter {
-        prefix = rule.value.prefix
-      }
-
-      expiration {
-        days = rule.value.expiration_in_days
-      }
-    }
-  }
-}
-*/
 
 resource "aws_s3_bucket" "chat" {
   bucket   = local.chat_s3_location

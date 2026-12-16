@@ -11,7 +11,12 @@
         "enableConferencing": true,
         "feature_flags": {
             "use_prepopulate_mappings": true,
-            "enable_voice_recordings": true
+            "enable_voice_recordings": true,
+            "enable_lambda_post_survey_processing": true,
+            "enable_post_survey": true,
+            "enable_lex_v2": true,
+            "enable_conferencing": true,
+            "use_twilio_lambda_to_send_messages": true
         },
         "helplineLanguage": "en-US",
         "permissionConfig": "nzba"

@@ -1,17 +1,16 @@
 {
   "contact": {
-    "callerInformation": {
-    },
+    "callerInformation": {},
     "childInformation": {
       "splitFormAt": 6
     },
     "caseInformation": {
-      "splitFormAt": 11
+      "splitFormAt": 1
     }
   },
   "case": {
     "sectionTypes": {
-      "household": {
+      "familySupport": {
         "splitFormAt": 6,
         "caseHomeOrder": 1,
         "printOrder": 1,
@@ -33,67 +32,18 @@
           }
         }
       },
-      "perpetrator": {
-        "splitFormAt": 7,
-        "caseHomeOrder": 2,
-        "printOrder": 2,
-        "previewFields": [
-          "name",
-          "gender",
-          "age",
-          "relationshipToChild"
-        ],
-        "layout": {
-          "name": {
-            "labelTemplateCode": "Case-PerpetratorName",
-            "valueTemplateCode": "Case-SectionList-PreviewNameValue"
-          },
-          "age": {
-            "labelTemplateCode": "Case-PerpetratorAge"
-          },
-          "gender": {
-            "labelTemplateCode": "Case-PerpetratorGender"
-          },
-          "relationshipToChild": {
-            "labelTemplateCode": "Case-PerpetratorRelationship"
-          }
-        }
-      },
-      "incident": {
-        "previewFields": [
-          "date",
-          "duration",
-          "location"
-        ],
-        "layout": {
-          "date": {
-            "includeLabel": false,
-            "format": "date"
-          },
-          "duration": {
-            "includeLabel": true
-          },
-          "location": {
-            "includeLabel": true
-          }
-        },
-        "caseHomeOrder": 3,
-        "printOrder": 3,
-        "splitFormAt": 3
-      },
       "referral": {
         "previewFields": [
           "referredTo"
         ],
         "layout": {
-            "referredTo": {}
+          "referredTo": {}
         },
         "splitFormAt": 2,
         "printOrder": 4,
         "caseHomeLocation": "timeline"
       },
       "document": {
-        "splitFormAt": 1,
         "caseHomeOrder": 5,
         "printFormat": "hidden",
         "previewFields": [
@@ -115,30 +65,19 @@
             "labelTemplateCode": "Case-DocumentComments",
             "widthRatio": 2
           }
-        }
+        },
+        "splitFormAt": 1
       },
       "note": {
         "printOrder": 6,
         "caseHomeLocation": "timeline",
         "printFormat": "list",
-        "previewFields": ["note"],
+        "previewFields": [
+          "note"
+        ],
         "layout": {
           "note": {}
         }
-      },
-      "chicken": {
-        "previewFields": [
-          "boc"
-        ],
-        "layout": {
-          "boc": {
-            "includeLabel": true
-          }
-        },
-        "caseHomeOrder": 2,
-        "splitFormAt": 2,
-        "printOrder": 0,
-        "printFormat": "list"
       }
     }
   }

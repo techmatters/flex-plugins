@@ -8,7 +8,8 @@
         ],
         "definitionVersion": "th-v1",
         "feature_flags": {
-            "enable_manual_pulling": false
+            "enable_manual_pulling": false,
+            "enable_llm_summary": true
         },
         "helplineLanguage": "th-TH",
         "permissionConfig": "th"

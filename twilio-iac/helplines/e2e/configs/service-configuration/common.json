@@ -19,11 +19,7 @@
             "enable_csam_report": true,
             "enable_external_transcripts": false,
             "enable_lex": true,
-            "enable_save_insights": true,
-            "use_twilio_lambda_adjust_capacity": false,
-            "use_twilio_lambda_janitor": false,
-            "use_twilio_lambda_to_transition_participants": false,
-            "use_twilio_lambda_transfers": false
+            "enable_save_insights": true
         },
         "permissionConfig": "e2e",
         "previous_ui_version": {

@@ -8,7 +8,7 @@
           {
             "queue": "${task_queues.master}",
             "known_worker_sid": "task.targetSid",
-            "expression": "worker.waitingOfflineContact != true",
+            "expression": "worker.waitingOfflineContact != true%{ if lookup(workflow_vars, "respect_waiting_for_specific_task", "false") == "true" } AND worker.waitingForSpecificTask == false%{ endif }",
             "priority": 150,
             "timeout": 1
           },
@@ -34,7 +34,7 @@
         "expression": "${task_routing_filter_expression}",
         "targets": [
           {
-            "expression": "((worker.waitingOfflineContact != true AND (task.channelType == 'voicemail' OR (task.channelType == 'voice' AND worker.channel.chat.assigned_tasks == 0) OR (task.channelType != 'voice' AND worker.channel.voice.assigned_tasks == 0)) AND ((task.transferTargetType == 'worker' AND task.targetSid == worker.sid) OR (task.transferTargetType != 'worker' AND worker.sid != task.ignoreAgent))) OR (worker.waitingOfflineContact == true AND task.targetSid == worker.sid AND task.isContactlessTask == true))",
+            "expression": "((worker.waitingOfflineContact != true%{ if lookup(workflow_vars, "respect_waiting_for_specific_task", "false") == "true" } AND worker.waitingForSpecificTask == false%{ endif } AND (task.channelType == 'voicemail' OR (task.channelType == 'voice' AND worker.channel.chat.assigned_tasks == 0) OR (task.channelType != 'voice' AND worker.channel.voice.assigned_tasks == 0)) AND ((task.transferTargetType == 'worker' AND task.targetSid == worker.sid) OR (task.transferTargetType != 'worker' AND worker.sid != task.ignoreAgent))) OR (worker.waitingOfflineContact == true AND task.targetSid == worker.sid AND task.isContactlessTask == true))",
             "queue": "${task_queues.master}"
           }
         ]
@@ -54,7 +54,7 @@
         "expression": "channelType=='web' AND e2eTestMode=='true'",
         "targets": [
           {
-            "expression": "(worker.waitingOfflineContact != true AND ((task.channelType == 'voice' AND worker.channel.chat.assigned_tasks == 0) OR (task.channelType != 'voice' AND worker.channel.voice.assigned_tasks == 0)) AND ((task.transferTargetType == 'worker' AND task.targetSid == worker.sid) OR (task.transferTargetType != 'worker' AND worker.sid != task.ignoreAgent))) OR (worker.waitingOfflineContact == true AND task.targetSid == worker.sid AND task.isContactlessTask == true)",
+            "expression": "(worker.waitingOfflineContact != true%{ if lookup(workflow_vars, "respect_waiting_for_specific_task", "false") == "true" } AND worker.waitingForSpecificTask == false%{ endif } AND ((task.channelType == 'voice' AND worker.channel.chat.assigned_tasks == 0) OR (task.channelType != 'voice' AND worker.channel.voice.assigned_tasks == 0)) AND ((task.transferTargetType == 'worker' AND task.targetSid == worker.sid) OR (task.transferTargetType != 'worker' AND worker.sid != task.ignoreAgent))) OR (worker.waitingOfflineContact == true AND task.targetSid == worker.sid AND task.isContactlessTask == true)",
             "queue": "${task_queues.e2e_test}"
           }
         ]

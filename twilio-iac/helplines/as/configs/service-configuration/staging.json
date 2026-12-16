@@ -3,22 +3,9 @@
         "voicemail_schedule_retry_later_minutes": 5,
         "system_down" : false,
         "feature_flags": {
-            "enable_active_contact_header": true,
             "enable_assigned_skill_teams_view_filters": true,
-            "enable_configurable_max_categories": true,
-            "enable_csam_report": true,
-            "enable_lambda_post_survey_processing": true,
             "enable_language_selector": true,
-            "enable_llm_summary": true,
-            "enable_lex": true,
-            "enable_post_survey": true,
-            "enable_voice_recordings": true,
-            "enable_lex_v2": true,
-            "enable_select_agents_teams_view": true,
-            "use_twilio_lambda_adjust_capacity": false,
-            "use_twilio_lambda_janitor": false,
-            "use_twilio_lambda_to_transition_participants": false,
-            "use_twilio_lambda_transfers": false
+            "enable_post_survey": true
         },
         "multipleOfficeSupport": true,
         "pdfImagesSource": "https://tl-public-chat-as-stg.s3.amazonaws.com",

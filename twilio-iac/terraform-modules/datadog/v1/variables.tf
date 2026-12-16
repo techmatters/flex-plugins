@@ -3,6 +3,11 @@ variable "short_environment" {
   type        = string
 }
 
+variable "environment" {
+  description = "Full lower case environment name: 'production', 'staging' or 'development'"
+  type        = string
+}
+
 variable "short_helpline" {
   description = "Short (usually 2 letter) upper case code for helpline"
   type        = string
@@ -30,4 +35,22 @@ variable channel_studio_flow_sids {
 variable "enable_datadog_monitoring" {
   type    = bool
   default = false
+}
+
+variable "datadog_tags_bucket" {
+  description = "This environment's S3 bucket (us-east-1) holding the Datadog Reference Table files (aselo_twilio_accounts.csv, aselo_twilio_studio_flows.csv) and the per-helpline files"
+  type        = string
+  default     = ""
+}
+
+variable "twilio_account_sid" {
+  description = "Twilio account SID of this helpline/environment, used to match its logs in Datadog"
+  type        = string
+  default     = ""
+}
+
+variable "studio_flow_sids" {
+  description = "Non-channel Studio flow SIDs (e.g. post surveys) by flow name, output of the studio-flows module"
+  type        = map(string)
+  default     = {}
 }
