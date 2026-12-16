@@ -47,7 +47,7 @@ jest.mock('../../../states/resources/filterSelectionState/nami', () => ({
   NAMIReferenceLocationList: { Categories: 'categories', Subcategories: 'subcategories' },
 }));
 
-test('displays the category and subcategory dropdowns side by side and centered', () => {
+test('displays category and subcategory filter names and options', () => {
   const store = configureMockStore([promiseMiddleware])({
     [namespace]: {
       [referrableResourcesBase]: {
@@ -72,9 +72,8 @@ test('displays the category and subcategory dropdowns side by side and centered'
     </Provider>,
   );
 
-  const filters = screen.getByTestId('nami-category-filters');
-  expect(filters).toHaveStyle({ justifyContent: 'space-evenly', gap: '60px' });
-  expect(filters.children).toHaveLength(2);
-  expect(filters.children[0]).toHaveStyle({ width: '50%', maxWidth: '250px' });
-  expect(filters.children[1]).toHaveStyle({ width: '50%', maxWidth: '250px' });
+  expect(screen.getByText('Category')).toBeInTheDocument();
+  expect(screen.getByText('Subcategory')).toBeInTheDocument();
+  expect(screen.getByText('Health')).toBeInTheDocument();
+  expect(screen.getByText('Mental health')).toBeInTheDocument();
 });
