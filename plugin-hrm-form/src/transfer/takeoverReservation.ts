@@ -18,6 +18,7 @@ import { Actions, Manager, Notifications } from '@twilio/flex-ui';
 import type { Reservation } from 'twilio-taskrouter';
 
 import type { CallTakeoverRequest } from './callTakeoverRequest';
+import { getHrmConfig } from '../hrmConfig';
 
 export const TAKEOVER_SUCCESS_NOTIFICATION_ID = 'TakeOver_SucceededNotification';
 export const SUPERVISOR_TAKEOVER_NOTIFICATION_ID = 'Supervisor_TakeOver_Notification';
@@ -80,6 +81,10 @@ export const acceptSelfInitiatedTakeover = async (reservation: Reservation) => {
 
   if (isCallTakeover) await stopMonitoringCall();
   await Actions.invokeAction('AcceptTask', { sid: reservation.sid });
-  Notifications.showNotificationSingle(TAKEOVER_SUCCESS_NOTIFICATION_ID);
+  const { enableChatTakeovers, enableCallTakeovers } = getHrmConfig();
+  // TODO: Remove this once the root cause of CHI-4116 is identified and fixed, this is just to unblock v2.70.0 deploy
+  if (enableChatTakeovers || enableCallTakeovers) {
+    Notifications.showNotificationSingle(TAKEOVER_SUCCESS_NOTIFICATION_ID);
+  }
   await Actions.invokeAction('SelectTask', { sid: reservation.sid });
 };
