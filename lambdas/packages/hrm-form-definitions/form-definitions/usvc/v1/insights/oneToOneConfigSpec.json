@@ -80,6 +80,10 @@
        {
         "name": "referralTo",
         "insights": ["conversations", "initiative"]
+      },
+      {
+        "name": "howDidYouHearAboutUs",
+        "insights": ["conversations", "conversation_attribute_9"]
       }
     ]
   },
