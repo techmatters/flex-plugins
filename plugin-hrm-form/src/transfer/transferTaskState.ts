@@ -37,7 +37,12 @@ export const isTransferring = (task: ITask) => {
   return (
     Boolean(transferMeta?.transferStatus === transferStatuses.transferring) &&
     // Sometimes task attributes are left in a stale state in the supervisor view
-    !(TaskHelper.isCallTask(task) && TaskHelper.isTaskAccepted(task) && transferMeta.mode === transferModes.cold)
+    !(
+      TaskHelper.isCallTask(task) &&
+      !isOriginalReservation(task) &&
+      TaskHelper.isTaskAccepted(task) &&
+      transferMeta.mode === transferModes.cold
+    )
   );
 };
 
