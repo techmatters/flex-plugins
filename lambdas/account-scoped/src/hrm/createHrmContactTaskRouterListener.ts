@@ -143,15 +143,15 @@ const assignTaskControlForTransfer = async (accountSid: AccountSID, workerSid: W
     const reservations = await taskContext.reservations.list();
     const thisWorkersReservation = reservations.find(r => r.workerSid === workerSid);
     if (thisWorkersReservation) {
-      await patchTaskAttributes(accountSid, taskSid, currentAttributes => ({
-            ...currentAttributes,
+      const result = await patchTaskAttributes(accountSid, taskSid, currentAttributes => ({
+        ...currentAttributes,
         hrmContactReassignedTo: { taskSid, workerSid },
-            transferMeta: {
-              ...currentAttributes.transferMeta,
-              sidWithTaskControl: thisWorkersReservation.sid,
-            },
-          }),
-      );
+        transferMeta: {
+          ...currentAttributes.transferMeta,
+          sidWithTaskControl: thisWorkersReservation.sid,
+        },
+      }));
+      if (isErr(result)) throw new Error(result.message);
       console.info(
           `Set sidWithTaskControl to ${thisWorkersReservation.sid} for task ${taskSid}, giving control of it to worker ${workerSid}, who is accepting the transfer.`,
       );
