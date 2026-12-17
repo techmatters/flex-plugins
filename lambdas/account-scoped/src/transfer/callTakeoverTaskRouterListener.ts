@@ -49,30 +49,46 @@ const callTakeoverHandler: TaskRouterEventHandler = async (
     WorkerSid: workerSid,
   } = event;
   if (taskChannelUniqueName !== 'voice') return;
+  const logPrefix = `[CallTakeover function:CallTakeoverListener ${accountSid}/${taskSid} worker: ${workerSid}, event: ${event}]`;
 
   const request: TakeoverRequest | undefined =
     JSON.parse(taskAttributesString).takeoverRequest;
-  if (request?.status !== 'started' || request.requestedBy !== workerSid) return;
+  if (request?.status !== 'started' || request.requestedBy !== workerSid) {
+    console.debug(`${logPrefix} Takeover request not eligible for handling:`, request);
+    return;
+  }
 
-  console.info(
-    `CallTakeoverListener: ${eventType} for take over of task ${taskSid} by ${workerSid}, account ${accountSid}`,
-  );
+  console.debug(`${logPrefix} Started.`);
   const result = await patchTaskAttributes(accountSid, taskSid, attributes => {
     // Leave a newer request alone
-    if (!isSameRequest(attributes.takeoverRequest, request)) return attributes;
+    if (!isSameRequest(attributes.takeoverRequest, request)) {
+      console.info(
+        `${logPrefix} Takeover request updated since handler started, doing nothing.`,
+        request,
+      );
+      return attributes;
+    }
     if (eventType === RESERVATION_ACCEPTED) {
+      console.info(
+        `${logPrefix} Takeover completed, removing request from task attributes.`,
+        request,
+      );
       const { takeoverRequest, ...rest } = attributes;
       return rest;
     }
+    console.info(
+      `${logPrefix} Takeover request updated since handler started, doing nothing.`,
+      request,
+      'updated to',
+      { ...request, status: 'failed', reason: eventType },
+    );
     return {
       ...attributes,
       takeoverRequest: { ...request, status: 'failed', reason: eventType },
     };
   });
   if (isErr(result)) {
-    console.error(
-      `CallTakeoverListener: failed to update take over request on task ${taskSid}: ${result.message}`,
-    );
+    console.error(`${logPrefix}: failed to update take over request`, request, result);
   }
 };
 
