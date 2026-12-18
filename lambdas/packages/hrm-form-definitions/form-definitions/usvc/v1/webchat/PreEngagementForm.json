@@ -221,8 +221,8 @@
           "label": "Wyoming"
         },
         {
-          "value": "U.S. Territory - American Somoa",
-          "label": "U.S. Territory - American Somoa"
+          "value": "U.S. Territory - American Samoa",
+          "label": "U.S. Territory - American Samoa"
         },
         {
           "value": "U.S. Territory - Guam",
@@ -751,7 +751,7 @@
       "label": "Your safety is important to us. If you are free from physical threat of harm, please click the box to connect with an agent. If you are not safe, please contact your local emergency services.",
       "required": {
         "value": true,
-        "message": "Sorry, you need to confirm that you are safe to connect with an VAS."
+        "message": "Sorry, you need to confirm that you are safe to connect with a VAS."
       }
     }
   ]

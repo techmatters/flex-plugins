@@ -133,7 +133,7 @@
   },
   {
     "name": "caseNotes",
-    "label": "Case notes ",
+    "label": "Case notes",
     "type": "textarea",
     "isPII": false,
     "rows": 10,
