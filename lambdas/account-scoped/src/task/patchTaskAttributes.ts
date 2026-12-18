@@ -18,6 +18,7 @@ import { AccountSID, TaskSID, WorkspaceSID } from '@tech-matters/twilio-types';
 import { getTwilioClient, getWorkspaceSid } from '@tech-matters/twilio-configuration';
 import type RestException from 'twilio/lib/base/RestException';
 import { ErrorResult, newErr, newOk, Result } from '@tech-matters/result-type';
+import { TaskInstance } from 'twilio/lib/rest/taskrouter/v1/workspace/task';
 
 const MAX_ATTEMPTS = 10;
 
@@ -72,20 +73,20 @@ export const patchTaskAttributes = async (
   taskSid: TaskSID,
   updatedAttributesGenerator: (
     originalTaskAttributes: Record<string, any>,
-  ) => Record<string, any>,
+  ) => Record<string, any> | null,
   { attemptsAlreadyMade = 0, requireEtag = false }: PatchTaskAttributesOptions = {},
 ): Promise<
   Result<
     | ErrorResultPayload
     | MissingTaskErrorResultPayload
     | PreconditionFailedErrorResultPayload,
-    undefined
+    TaskInstance
   >
 > => {
   // Ensure we have a private Twilio client so the lastRequest check always returns the prior fetch request
   const client = await getTwilioClient(accountSid);
   const workspaceSid: WorkspaceSID = await getWorkspaceSid(accountSid);
-  console.info('Patching task', taskSid);
+  console.debug(`[${accountSid}/${taskSid}] patchTaskAttributes: Patching task`, taskSid);
 
   if (!taskSid) throw new Error('TaskSid missing in event object');
 
@@ -141,16 +142,21 @@ export const patchTaskAttributes = async (
   const taskAttributes = JSON.parse(task.attributes);
 
   const newAttributes = updatedAttributesGenerator(taskAttributes);
-
+  if (!newAttributes) {
+    console.debug(
+      `[${accountSid}/${taskSid}] patchTaskAttributes: new attributes generator returned ${newAttributes}, skipping update`,
+    );
+    return newOk(task);
+  }
   try {
-    await client.taskrouter.v1
+    const updatedTask = await client.taskrouter.v1
       .workspaces(workspaceSid)
       .tasks(taskSid)
       .update({
         attributes: JSON.stringify(newAttributes),
         ...(version ? { ifMatch: version } : {}),
       });
-    return newOk(undefined);
+    return newOk(updatedTask);
   } catch (error) {
     const restError = error as RestException;
     switch (restError.status) {

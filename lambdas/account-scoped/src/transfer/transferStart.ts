@@ -213,7 +213,7 @@ export const transferStartHandler: FlexValidatedHandler = async (
       originalAttributes.conversationSid || originalAttributes.channelSid,
     // if cold, set control to dummy value so Task Janitor completes this one
     sidWithTaskControl: mode === 'WARM' ? '' : DUMMY_RESERVATION_SID,
-    transferStatus: mode === 'WARM' ? 'transferring' : 'accepted',
+    transferStatus: 'transferring',
     mode,
     targetType: transferTargetType,
   };
