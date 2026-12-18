@@ -49,7 +49,7 @@ const callTakeoverHandler: TaskRouterEventHandler = async (
     WorkerSid: workerSid,
   } = event;
   if (taskChannelUniqueName !== 'voice') return;
-  const logPrefix = `[CallTakeover function:CallTakeoverListener ${accountSid}/${taskSid} worker: ${workerSid}, event: ${event}]`;
+  const logPrefix = `[CallTakeover function:CallTakeoverListener ${accountSid}/${taskSid} worker: ${workerSid}, event: ${eventType}]`;
 
   const request: TakeoverRequest | undefined =
     JSON.parse(taskAttributesString).takeoverRequest;
