@@ -19,6 +19,7 @@ import '../hrm/addHangupByTaskRouterListener';
 import '../hrm/conversationDurationTaskRouterListener';
 import '../task/addCustomerExternalIdTaskRouterListener';
 import '../task/addInitialHangUpByTaskRouterListener';
+import '../task/assignTaskControlTaskRouterListener';
 import '../conversation/addTaskSidToChannelAttributesTaskRouterListener';
 import '../conversation/adjustCapacityTaskRouterListener';
 import '../conversation/janitorTaskRouterListener';

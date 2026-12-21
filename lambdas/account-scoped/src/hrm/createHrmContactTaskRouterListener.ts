@@ -22,7 +22,6 @@ import { RESERVATION_ACCEPTED } from '../taskrouter/eventTypes';
 import type { EventFields } from '../taskrouter';
 import twilio from 'twilio';
 import { AccountSID, TaskSID, WorkerSID, channelTypes } from '@tech-matters/twilio-types';
-import { getWorkspaceSid, getTwilioClient } from '@tech-matters/twilio-configuration';
 import {
   patchOnInternalHrmEndpoint,
   postToInternalHrmEndpoint,
@@ -130,47 +129,6 @@ const addConversationMedia = async ({
   return conversationMediaResult;
 };
 
-const assignTaskControlForTransfer = async (accountSid: AccountSID, workerSid: WorkerSID, taskSid: TaskSID, transferTargetType: string) => {
-
-  if (transferTargetType) {
-    console.debug(
-        `Task ${taskSid} was created to receive a ${transferTargetType} transfer. The original contact will be used so a new one will not be created.`,
-    );
-    const client = await getTwilioClient(accountSid)
-    const taskContext = client.taskrouter.v1.workspaces
-        .get(await getWorkspaceSid(accountSid))
-        .tasks.get(taskSid);
-    const reservations = await taskContext.reservations.list();
-    const thisWorkersReservation = reservations.find(r => r.workerSid === workerSid);
-    if (thisWorkersReservation) {
-      const result = await patchTaskAttributes(accountSid, taskSid, currentAttributes => ({
-        ...currentAttributes,
-        hrmContactReassignedTo: { taskSid, workerSid },
-        transferMeta: {
-          ...currentAttributes.transferMeta,
-          sidWithTaskControl: thisWorkersReservation.sid,
-        },
-      }));
-      if (isErr(result)) throw new Error(result.message);
-      console.info(
-          `Set sidWithTaskControl to ${thisWorkersReservation.sid} for task ${taskSid}, giving control of it to worker ${workerSid}, who is accepting the transfer.`,
-      );
-    } else
-      console.warn(
-          `Could not find reservation on task ${taskSid} for worker ${workerSid}, even though they are accepting the task. Cannot set sidWithTaskControl to complete transfer.`,
-      );
-
-  } else {
-    await patchTaskAttributes(accountSid, taskSid, attributes => {
-      // This kicks another task updated event off on any flex client waiting to load the contact,
-      return {
-        ...attributes,
-        hrmContactReassignedTo: { taskSid, workerSid },
-      };
-    });
-  }
-}
-
 export const handleEvent = async (
   {
     TaskAttributes: taskAttributesString,
@@ -191,7 +149,6 @@ export const handleEvent = async (
   const {
     channelSid,
     isContactlessTask,
-    transferTargetType,
     channelType,
     customChannelType,
     conference,
@@ -216,7 +173,6 @@ export const handleEvent = async (
 
   const hrmAccountId = inferHrmAccountId(accountSid, workerName);
 
-
   if (contactId) {
     console.debug(
       `Accepting task ${taskSid} that already has contactId ${contactId} attached. Ensuring this contact is owned by accepting worker ${workerSid}`,
@@ -228,6 +184,7 @@ export const handleEvent = async (
       twilioWorkerId: workerSid as WorkerSID,
       taskId: taskSid as TaskSID,
     });
+
     if (isErr(responseResult)) {
       console.error(
         `Failed to update HRM contact for task ${taskSid}`,
@@ -243,12 +200,12 @@ export const handleEvent = async (
         return;
       }
     } else {
-      await assignTaskControlForTransfer(accountSid, workerSid, taskSid, transferTargetType);
-      return;
+      await patchTaskAttributes(accountSid, taskSid, currentAttributes => ({
+        ...currentAttributes,
+        hrmContactReassignedTo: { taskSid, workerSid },
+      }));
     }
   }
-
-  await assignTaskControlForTransfer(accountSid, workerSid, taskSid, transferTargetType);
 
   console.debug('Creating HRM contact for task', taskSid, 'Hrm Account:', hrmAccountId);
 
