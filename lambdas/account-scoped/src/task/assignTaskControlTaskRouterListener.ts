@@ -34,7 +34,9 @@ const assignTaskControlForTransfer = async (
     .get(await getWorkspaceSid(accountSid))
     .tasks.get(taskSid);
   const reservations = await taskContext.reservations.list();
-  const thisWorkersReservation = reservations.find(r => r.workerSid === workerSid);
+  const thisWorkersReservation = reservations.find(
+    r => r.workerSid === workerSid && r.reservationStatus === 'accepted',
+  );
   if (thisWorkersReservation) {
     const result = await patchTaskAttributes(accountSid, taskSid, currentAttributes => ({
       ...currentAttributes,
