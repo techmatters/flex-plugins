@@ -14,8 +14,10 @@
 
 # Points a "deployed" git tag (e.g. deployed/flex/usnm/production) at the commit that was just deployed,
 # creating the tag the first time and moving it on every later deploy, so GitHub always shows what is live where.
+# The tag is annotated: its message records the deployed version (release tag or branch), who requested it,
+# when, and the workflow run, so the GitHub tag page shows the deploy rather than the commit message.
 name: "move-deploy-tag"
-description: Create or move a deployment marker tag to the deployed commit
+description: Create or move an annotated deployment marker tag to the deployed commit
 inputs:
   tag:
     description: Tag name without the refs/tags/ prefix, e.g. deployed/flex/usnm/production (lower-cased before use)
@@ -38,13 +40,36 @@ runs:
         REPOSITORY: ${{ github.repository }}
         TAG: ${{ inputs.tag }}
         SHA: ${{ inputs.sha }}
+        REF_TYPE: ${{ github.ref_type }}
+        REF_NAME: ${{ github.ref_name }}
+        ACTOR: ${{ github.triggering_actor }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
         # Lower case so helpline codes and lambda names always give the same tag (USNM / usnm)
         TAG="${TAG,,}"
+        DEPLOYED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+        MESSAGE="Deployed $REF_TYPE $REF_NAME (${SHA:0:9}) to ${TAG#deployed/}
+
+        Requested by: $ACTOR
+        Deployed at: $DEPLOYED_AT
+        Workflow run: $RUN_URL"
+
+        # An annotated tag is a tag object (holding the message) that the tag ref points at
+        TAG_OBJECT_SHA=$(gh api --method POST "repos/$REPOSITORY/git/tags" \
+          -f tag="$TAG" \
+          -f message="$MESSAGE" \
+          -f object="$SHA" \
+          -f type=commit \
+          -f "tagger[name]=github-actions[bot]" \
+          -f "tagger[email]=41898282+github-actions[bot]@users.noreply.github.com" \
+          -f "tagger[date]=$DEPLOYED_AT" \
+          --jq .sha)
+
         if gh api "repos/$REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
-          gh api --method PATCH "repos/$REPOSITORY/git/refs/tags/$TAG" -f sha="$SHA" -F force=true > /dev/null
+          gh api --method PATCH "repos/$REPOSITORY/git/refs/tags/$TAG" -f sha="$TAG_OBJECT_SHA" -F force=true > /dev/null
           echo "Moved tag $TAG to $SHA"
         else
-          gh api --method POST "repos/$REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" > /dev/null
+          gh api --method POST "repos/$REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$TAG_OBJECT_SHA" > /dev/null
           echo "Created tag $TAG at $SHA"
         fi
+        echo "$MESSAGE"
