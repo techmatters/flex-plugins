@@ -48,8 +48,11 @@ runs:
         # Lower case so helpline codes and lambda names always give the same tag (USNM / usnm)
         TAG="${TAG,,}"
         DEPLOYED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-        MESSAGE="Deployed $REF_TYPE $REF_NAME (${SHA:0:9}) to ${TAG#deployed/}
+        # GitHub shows "<tag>: <first line>" as the tag page heading and the first line in the tags list,
+        # so keep it to the deployed version; the tag name already says where it was deployed
+        MESSAGE="$REF_NAME (${SHA:0:9})
 
+        Deployed: $REF_TYPE $REF_NAME
         Requested by: $ACTOR
         Deployed at: $DEPLOYED_AT
         Workflow run: $RUN_URL"
