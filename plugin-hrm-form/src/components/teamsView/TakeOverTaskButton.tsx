@@ -102,10 +102,6 @@ const TakeOverTaskButton: React.FC<TaskContextProps> = ({ task }) => {
   const disabledReason = firstApplicableReason([
     [!isSupervisor, 'TakeOver-Disabled-NotSupervisor'],
     [isCall && task.taskStatus !== 'assigned', 'TakeOver-Disabled-CallNotActive'],
-    [
-      isTransferring(task) || isPending || isCallTakeoverInProgress(callTakeoverRequest, Date.now()),
-      'TakeOver-Disabled-TransferInProgress',
-    ],
   ]);
 
   const startTakeover = () => {
