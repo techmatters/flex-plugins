@@ -223,7 +223,7 @@ export const requestCallTakeoverHandler: FlexValidatedHandler = async (
       supervisorSid,
     );
     console.info(
-      `${logPrefix} Call take over by ${supervisorValidation.data.worker.available ? 'available' : 'offline'} supervisor ${supervisorSid} ended: ${outcome}`,
+      `${logPrefix} Call take over by ${supervisorValidation.data.type === 'worker' && supervisorValidation.data.worker.available ? 'available' : 'offline'} supervisor ${supervisorSid} ended: ${outcome}`,
     );
     return recordResult;
   };
@@ -257,6 +257,14 @@ export const requestCallTakeoverHandler: FlexValidatedHandler = async (
       return newHttpErrorResult(err as Error, 500);
     }
   }
+
+  console.info(
+    `${logPrefix} Unsupported transfer type for call takeovers: ${supervisorValidation.data.type}`,
+  );
+  return newHttpErrorResult(
+    `Unsupported transfer type for call takeovers: ${supervisorValidation.data.type}`,
+    400,
+  );
 };
 
 type UpdateStatusBody = {
