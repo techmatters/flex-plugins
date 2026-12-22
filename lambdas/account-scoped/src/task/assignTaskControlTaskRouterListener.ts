@@ -22,7 +22,7 @@ import type { EventFields } from '../taskrouter';
 import { AccountSID, TaskSID, WorkerSID } from '@tech-matters/twilio-types';
 import { getWorkspaceSid, getTwilioClient } from '@tech-matters/twilio-configuration';
 import { isErr } from '@tech-matters/result-type';
-import { patchTaskAttributes } from '../task/patchTaskAttributes';
+import { patchTaskAttributes } from './patchTaskAttributes';
 
 const assignTaskControlForTransfer = async (
   accountSid: AccountSID,

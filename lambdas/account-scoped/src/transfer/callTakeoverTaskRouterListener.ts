@@ -66,7 +66,7 @@ const callTakeoverHandler: TaskRouterEventHandler = async (
       return null;
     }
     // Leave a newer request alone
-    if (!isSameRequest(attributesFromRequest, eventTakeoverRequest)) {
+    if (!isSameRequest(currentTakeoverRequest, eventTakeoverRequest)) {
       console.info(
         `${logPrefix} A different takeover request is in progress to the one associated with this event, doing nothing.`,
         currentTakeoverRequest,
