@@ -70,7 +70,7 @@ export const handleEvent = async (
   const taskAttributes = taskAttributesString ? JSON.parse(taskAttributesString) : {};
   const { transferMeta } = taskAttributes;
 
-  if (transferMeta) {
+  if (transferMeta?.mode === 'COLD') {
     await assignTaskControlForTransfer(accountSid, workerSid, taskSid);
   }
 };
