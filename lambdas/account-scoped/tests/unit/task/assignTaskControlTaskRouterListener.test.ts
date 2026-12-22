@@ -48,7 +48,9 @@ const mockList = jest.fn();
 const event = {
   TaskSid: TEST_TASK_SID,
   WorkerSid: TEST_WORKER_SID,
-  TaskAttributes: JSON.stringify({ transferMeta: { transferStatus: 'transferring' } }),
+  TaskAttributes: JSON.stringify({
+    transferMeta: { mode: 'COLD', transferStatus: 'transferring' },
+  }),
 } as EventFields;
 
 beforeEach(() => {
@@ -98,6 +100,19 @@ test('does not assign control to a historical reservation', async () => {
     { sid: 'WRold', workerSid: TEST_WORKER_SID, reservationStatus: 'completed' },
   ]);
   await handleEvent(event, TEST_ACCOUNT_SID);
+  expect(mockPatchTaskAttributes).not.toHaveBeenCalled();
+});
+
+test.each([
+  ['warm transfer', { transferMeta: { mode: 'WARM', transferStatus: 'transferring' } }],
+  ['no transfer metadata', {}],
+  ['transfer mode missing', { transferMeta: { transferStatus: 'transferring' } }],
+])('does not assign control for %s', async (_description, attributes) => {
+  await handleEvent(
+    { ...event, TaskAttributes: JSON.stringify(attributes) },
+    TEST_ACCOUNT_SID,
+  );
+  expect(mockGetTwilioClient).not.toHaveBeenCalled();
   expect(mockPatchTaskAttributes).not.toHaveBeenCalled();
 });
 
