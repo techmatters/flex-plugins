@@ -143,6 +143,7 @@ export const startCallTakeoverIfRequested = async (
  */
 export const setUpCallTakeoverRequests = (workerClient: Worker) => {
   const watchReservation = (reservation: Reservation) => {
+    // This flag is tech debt. We should reimplement call takeover status updates as redux actions and use their associated state to determine if a new takeovers can be started
     let requested = false;
     const startIfRequested = async () => {
       if (requested) {
