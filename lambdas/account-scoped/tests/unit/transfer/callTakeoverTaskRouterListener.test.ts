@@ -66,7 +66,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   currentAttributes = { other: 'kept', takeoverRequest: startedRequest };
   mockPatchTaskAttributes.mockImplementation(async (_accountSid, _taskSid, update) => {
-    currentAttributes = update(currentAttributes);
+    currentAttributes = update(currentAttributes) ?? currentAttributes;
     return newOk(undefined) as any;
   });
 });
@@ -88,18 +88,24 @@ test.each<EventType>([RESERVATION_REJECTED, RESERVATION_TIMEOUT])(
   },
 );
 
-test.each([
-  ['a different worker', { WorkerSid: 'WKother' }],
-  ['a non voice task', { TaskChannelUniqueName: 'chat' }],
-] as const)('event for %s - ignored', async (_, overrides) => {
-  await handle(newEvent(RESERVATION_ACCEPTED, overrides));
+test('event for a non voice task - ignored', async () => {
+  await handle(newEvent(RESERVATION_ACCEPTED, { TaskChannelUniqueName: 'chat' }));
   expect(mockPatchTaskAttributes).not.toHaveBeenCalled();
+});
+
+test('event for a different worker - request unchanged', async () => {
+  await handle(newEvent(RESERVATION_ACCEPTED, { WorkerSid: 'WKother' }));
+  expect(currentAttributes).toStrictEqual({
+    other: 'kept',
+    takeoverRequest: startedRequest,
+  });
 });
 
 test('request not started - ignored', async () => {
   currentAttributes = { takeoverRequest: { ...startedRequest, status: 'requested' } };
+  const originalAttributes = currentAttributes;
   await handle(newEvent(RESERVATION_ACCEPTED));
-  expect(mockPatchTaskAttributes).not.toHaveBeenCalled();
+  expect(currentAttributes).toBe(originalAttributes);
 });
 
 test('request replaced since the event - newer request left alone', async () => {
@@ -108,4 +114,12 @@ test('request replaced since the event - newer request left alone', async () => 
   currentAttributes = { takeoverRequest: newerRequest };
   await handle(event);
   expect(currentAttributes).toStrictEqual({ takeoverRequest: newerRequest });
+});
+
+test('event without a takeover request does not change the current request', async () => {
+  await handle(newEvent(RESERVATION_ACCEPTED, { TaskAttributes: '{}' }));
+  expect(currentAttributes).toStrictEqual({
+    other: 'kept',
+    takeoverRequest: startedRequest,
+  });
 });

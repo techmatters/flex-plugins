@@ -66,7 +66,8 @@ const isOwnCallTakeoverReservation = (reservation: Reservation, workerSid: strin
   return Boolean(
     // Takeover state is often stale because of races between updating the takeover request and the reservation being created
     // So it can be 'requested' or 'started' by the time the request comes through
-    request?.status !== 'failed' &&
+    request &&
+      request.status !== 'failed' &&
       request.requestedBy === workerSid &&
       request.originalReservation !== reservation.sid,
   );

@@ -140,15 +140,19 @@ describe('startCallTakeoverIfRequested', () => {
     expect(dependencies.transferTask).not.toHaveBeenCalled();
   });
 
-  test('call cannot be transferred - reports failure without trying (no alert to the counselor)', async () => {
+  test('failed conference precheck does not prevent a takeover transfer', async () => {
     mockCanTransferConference.mockReturnValue(false);
     const dependencies = newDependencies();
     await startCallTakeoverIfRequested(newReservation(), dependencies);
 
-    expect(dependencies.transferTask).not.toHaveBeenCalled();
-    expect(dependencies.updateStatus).toHaveBeenLastCalledWith(
-      expect.objectContaining({ taskSid: TASK_SID, status: 'failed' }),
-    );
+    expect(dependencies.transferTask).toHaveBeenCalledWith({
+      task: flexTask,
+      targetSid: SUPERVISOR_SID,
+      options: { mode: 'COLD', initiatingWorkerSid: SUPERVISOR_SID },
+    });
+    expect(dependencies.updateStatus).toHaveBeenCalledTimes(1);
+    expect(dependencies.updateStatus).toHaveBeenCalledWith({ taskSid: TASK_SID, status: 'started' });
+    expect(dependencies.notifyCounselor).toHaveBeenCalled();
   });
 
   test('transfer action rejects - reports failure with the reason', async () => {

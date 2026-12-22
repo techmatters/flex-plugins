@@ -103,7 +103,7 @@ describe('acceptSelfInitiatedTakeover', () => {
 });
 
 describe('acceptSelfInitiatedTakeover - call take overs', () => {
-  const callReservation = (takeoverRequest: Record<string, unknown>, sid = 'WR-supervisor') =>
+  const callReservation = (takeoverRequest: Record<string, unknown> | undefined, sid = 'WR-supervisor') =>
     (({ sid, task: { attributes: { takeoverRequest } } } as unknown) as Reservation);
   const startedRequest = {
     requestedBy: mockWorkerSid,
@@ -116,8 +116,8 @@ describe('acceptSelfInitiatedTakeover - call take overs', () => {
     mockMonitoredTask = null;
   });
 
-  it('accepts the reservation for a call take over this supervisor started', async () => {
-    await acceptSelfInitiatedTakeover(callReservation(startedRequest));
+  it.each(['requested', 'started'])('accepts a call takeover in %s state', async status => {
+    await acceptSelfInitiatedTakeover(callReservation({ ...startedRequest, status }));
 
     expect(mockInvokeAction).toHaveBeenCalledWith('AcceptTask', { sid: 'WR-supervisor' });
     expect(mockShowNotificationSingle).toHaveBeenCalledWith(TAKEOVER_SUCCESS_NOTIFICATION_ID);
@@ -133,7 +133,6 @@ describe('acceptSelfInitiatedTakeover - call take overs', () => {
 
   it.each([
     ['requested by another supervisor', { ...startedRequest, requestedBy: 'WK-another' }],
-    ['not started', { ...startedRequest, status: 'requested' }],
     ['failed', { ...startedRequest, status: 'failed' }],
   ])('does not accept a reservation for a take over %s', async (_, request) => {
     await acceptSelfInitiatedTakeover(callReservation(request));
@@ -143,6 +142,12 @@ describe('acceptSelfInitiatedTakeover - call take overs', () => {
 
   it('does not accept the original counselor reservation', async () => {
     await acceptSelfInitiatedTakeover(callReservation(startedRequest, 'WR-counselor'));
+
+    expect(mockInvokeAction).not.toHaveBeenCalled();
+  });
+
+  it('does not accept a reservation without a takeover request', async () => {
+    await acceptSelfInitiatedTakeover(callReservation(undefined));
 
     expect(mockInvokeAction).not.toHaveBeenCalled();
   });
