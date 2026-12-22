@@ -194,11 +194,20 @@ export const canTransferConference = (task: ITask) => {
   }
 
   const isLiveCall = TaskHelper.isLiveCall(task);
+
   const taskFromRedux = (Manager.getInstance().store.getState() as RootState)['plugin-hrm-form'].conferencing.tasks[
     task.taskSid
   ];
 
   const isLoading = taskFromRedux ? isCallStatusLoading(taskFromRedux.callStatus) : false;
-
-  return isLiveCall && !isLoading && task.conference && task.conference.liveParticipantCount < 3;
+  console.debug(
+    `canTransferConference for task ${
+      task.taskSid
+    } inputs: isLiveCall: ${isLiveCall}, !isLoading: ${!isLoading}, conference:`,
+    task.conference,
+  );
+  if (!(isLiveCall && !isLoading && task.conference?.liveParticipantCount < 3)) {
+    console.warn(`Cannot transfer task ${task.taskSid}`);
+  }
+  return isLiveCall && !isLoading && task.conference?.liveParticipantCount < 3;
 };

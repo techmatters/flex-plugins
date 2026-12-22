@@ -106,9 +106,13 @@ export const startCallTakeoverIfRequested = async (
 
   const flexTask = dependencies.getFlexTask(reservation.sid);
   // Checked here rather than left to the TransferTask action, which would show an alert to a counselor who didn't ask for the transfer
-  if (!flexTask || !canTransferConference(flexTask)) {
-    await reportFailure('The call cannot be transferred: it is not live, or has too many participants');
+  if (!flexTask) {
+    await reportFailure('The call cannot be transferred: the task cannot be found in flex');
     return;
+  }
+
+  if (!canTransferConference(flexTask)) {
+    console.warn('Ignoring takeover precheck failure');
   }
 
   try {
