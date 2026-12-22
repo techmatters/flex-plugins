@@ -112,7 +112,10 @@ export const startCallTakeoverIfRequested = async (
   }
 
   if (!canTransferConference(flexTask)) {
-    console.warn('Ignoring takeover precheck failure');
+    await reportFailure(
+      'The call cannot be transferred: the call is not live, is loading, or has too many participants',
+    );
+    return false;
   }
 
   try {
