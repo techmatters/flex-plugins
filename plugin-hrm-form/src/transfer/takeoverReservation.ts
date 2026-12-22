@@ -64,7 +64,9 @@ export const stopMonitoringCall = async () => {
 const isOwnCallTakeoverReservation = (reservation: Reservation, workerSid: string) => {
   const request: CallTakeoverRequest | undefined = reservation.task.attributes?.takeoverRequest;
   return Boolean(
-    request?.status === 'started' &&
+    // Takeover state is often stale because of races between updating the takeover request and the reservation being created
+    // So it can be 'requested' or 'started' by the time the request comes through
+    request?.status !== 'failed' &&
       request.requestedBy === workerSid &&
       request.originalReservation !== reservation.sid,
   );
