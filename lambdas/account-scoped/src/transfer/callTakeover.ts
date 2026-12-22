@@ -215,6 +215,19 @@ export const requestCallTakeoverHandler: FlexValidatedHandler = async (
       };
     });
 
+  const requestAndAwaitOutcome = async () => {
+    const recordResult = await recordRequest();
+    if (isErr(recordResult)) return recordResult;
+    const outcome = await waitForCallTakeoverOutcome(
+      workspace.tasks.get(taskSid),
+      supervisorSid,
+    );
+    console.info(
+      `${logPrefix} Call take over by ${supervisorValidation.data.worker.available ? 'available' : 'offline'} supervisor ${supervisorSid} ended: ${outcome}`,
+    );
+    return recordResult;
+  };
+
   if (supervisorValidation.data.type === 'worker') {
     // A supervisor made available for another take over looks online, but taking this shortcut would
     // let that take over's cleanup set them back offline and reject this one's reservation
@@ -227,33 +240,22 @@ export const requestCallTakeoverHandler: FlexValidatedHandler = async (
         409,
       );
     }
-    if (supervisorValidation.data.worker.available) {
-      return recordRequest();
+    try {
+      if (supervisorValidation.data.worker.available) {
+        // If the worker is already available don't try to effect a status change but still await the outcome
+        return await requestAndAwaitOutcome();
+      }
+      // The counselor's client transfers the call asynchronously, so keep the offline supervisor
+      // available (and only routable this task) until the takeover has been accepted, failed or expired
+      return await withAvailableWorkerForTask(
+        accountSid,
+        { sid: supervisorSid },
+        { reason: 'takeover', taskSid, originalTaskSid: taskSid },
+        requestAndAwaitOutcome,
+      );
+    } catch (err) {
+      return newHttpErrorResult(err as Error, 500);
     }
-  }
-
-  // The counselor's client transfers the call asynchronously, so keep the offline supervisor
-  // available (and only routable this task) until the takeover has been accepted, failed or expired
-  try {
-    return await withAvailableWorkerForTask(
-      accountSid,
-      { sid: supervisorSid },
-      { reason: 'takeover', taskSid, originalTaskSid: taskSid },
-      async () => {
-        const recordResult = await recordRequest();
-        if (isErr(recordResult)) return recordResult;
-        const outcome = await waitForCallTakeoverOutcome(
-          workspace.tasks.get(taskSid),
-          supervisorSid,
-        );
-        console.info(
-          `${logPrefix} Call take over by offline supervisor ${supervisorSid} ended: ${outcome}`,
-        );
-        return recordResult;
-      },
-    );
-  } catch (err) {
-    return newHttpErrorResult(err as Error, 500);
   }
 };
 
