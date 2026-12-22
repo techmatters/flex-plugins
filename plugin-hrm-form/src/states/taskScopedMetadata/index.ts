@@ -161,6 +161,10 @@ const takeoverReducer = createReducer(initialState, handleAction => [
   handleAction(newStartTakeoverAsyncAction.rejected, (state, { payload, meta: { taskSid } }: any) =>
     setTakeover(state, taskSid, { status: 'failed', error: (payload as Error)?.message }),
   ),
+  handleAction(newStartTakeoverAsyncAction.fulfilled, (state, { meta: { taskSid } }: any) =>
+    // Flex doesn't report the changes to the takeover request on the task to the client in a timely manner, so we need to treat the request returning success as a complete takeover unless subsequently contradicted
+    setTakeover(state, taskSid, undefined),
+  ),
   handleAction(newFailCallTakeoverAsyncAction.fulfilled, (state, { meta: { taskSid, reason } }: any) =>
     setTakeover(state, taskSid, { status: 'failed', error: reason }),
   ),
