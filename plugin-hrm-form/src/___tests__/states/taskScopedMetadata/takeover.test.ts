@@ -81,24 +81,45 @@ beforeEach(() => {
 });
 
 describe('newStartTakeoverAsyncAction', () => {
-  test('call task - stops monitoring, requests the take over and leaves it pending', async () => {
+  test('call task - stays pending until the take over request completes', async () => {
     mockIsCallTask.mockReturnValue(true);
+    let finishRequest!: () => void;
+    let notifyRequestStarted!: () => void;
+    const requestStarted = new Promise<void>(resolve => {
+      notifyRequestStarted = resolve;
+    });
+    mockRequestCallTakeover.mockImplementation(() => {
+      notifyRequestStarted();
+      return new Promise<void>(resolve => {
+        finishRequest = resolve;
+      });
+    });
     const store = testStore();
-    await dispatchAndSettle(store, newStartTakeoverAsyncAction(task, SUPERVISOR_SID));
+    const dispatched = dispatchAndSettle(store, newStartTakeoverAsyncAction(task, SUPERVISOR_SID));
 
-    expect(mockStopMonitoringCall).toHaveBeenCalled();
-    expect(mockRequestCallTakeover).toHaveBeenCalledWith({ taskSid: TASK_SID });
-    expect(mockInvokeAction).not.toHaveBeenCalled();
     expect(store.getState()[TASK_SID].takeover).toStrictEqual({
       status: 'pending',
       requestedAtBeforeTakeover: EARLIER_REQUESTED_AT,
     });
+    await requestStarted;
+    expect(mockStopMonitoringCall).toHaveBeenCalled();
+    expect(mockRequestCallTakeover).toHaveBeenCalledWith({ taskSid: TASK_SID });
+    expect(mockInvokeAction).not.toHaveBeenCalled();
+    finishRequest();
+    await dispatched;
+    expect(store.getState()[TASK_SID].takeover).toBeUndefined();
   });
 
   test('chat task - cold transfers the task to the supervisor', async () => {
     mockIsCallTask.mockReturnValue(false);
+    let finishTransfer!: () => void;
+    mockInvokeAction.mockReturnValue(
+      new Promise<void>(resolve => {
+        finishTransfer = resolve;
+      }),
+    );
     const store = testStore();
-    await dispatchAndSettle(store, newStartTakeoverAsyncAction(task, SUPERVISOR_SID));
+    const dispatched = dispatchAndSettle(store, newStartTakeoverAsyncAction(task, SUPERVISOR_SID));
 
     expect(mockInvokeAction).toHaveBeenCalledWith('TransferTask', {
       task,
@@ -107,6 +128,9 @@ describe('newStartTakeoverAsyncAction', () => {
     });
     expect(mockRequestCallTakeover).not.toHaveBeenCalled();
     expect(store.getState()[TASK_SID].takeover.status).toBe('pending');
+    finishTransfer();
+    await dispatched;
+    expect(store.getState()[TASK_SID].takeover).toBeUndefined();
   });
 
   test('call take over request rejected - failed with the error, and notifies the supervisor', async () => {
