@@ -86,8 +86,8 @@ const hasOutgoingTransferStarted = async (reservation: Reservation) => {
 export const startCallTakeoverIfRequested = async (
   reservation: Reservation,
   dependencies: Dependencies = defaultDependencies,
-): Promise<void> => {
-  if (!isCallTakeoverRequestForReservation(reservation, dependencies.now())) return;
+): Promise<boolean> => {
+  if (!isCallTakeoverRequestForReservation(reservation, dependencies.now())) return false;
 
   const taskSid = reservation.task.sid as TaskSID;
   const { requestedBy }: CallTakeoverRequest = reservation.task.attributes.takeoverRequest;
@@ -101,14 +101,14 @@ export const startCallTakeoverIfRequested = async (
     await dependencies.updateStatus({ taskSid, status: 'started' });
   } catch (error) {
     console.info(`Call take over for task ${taskSid} not claimed by this client`, error);
-    return;
+    return false;
   }
 
   const flexTask = dependencies.getFlexTask(reservation.sid);
   // Checked here rather than left to the TransferTask action, which would show an alert to a counselor who didn't ask for the transfer
   if (!flexTask) {
     await reportFailure('The call cannot be transferred: the task cannot be found in flex');
-    return;
+    return false;
   }
 
   if (!canTransferConference(flexTask)) {
@@ -123,15 +123,16 @@ export const startCallTakeoverIfRequested = async (
     });
   } catch (error) {
     await reportFailure((error as Error)?.message ?? 'Transfer failed');
-    return;
+    return false;
   }
 
   // The TransferTask action swallows transfer errors, so check TaskRouter directly
   if (!(await hasOutgoingTransferStarted(reservation))) {
     await reportFailure('The call transfer did not start');
-    return;
+    return false;
   }
   dependencies.notifyCounselor();
+  return true;
 };
 
 /**
@@ -139,10 +140,19 @@ export const startCallTakeoverIfRequested = async (
  */
 export const setUpCallTakeoverRequests = (workerClient: Worker) => {
   const watchReservation = (reservation: Reservation) => {
-    const startIfRequested = () =>
-      startCallTakeoverIfRequested(reservation).catch(error => {
+    let requested = false;
+    const startIfRequested = async () => {
+      if (requested) {
+        console.debug('Call takeover request already started, dropping this request');
+        return;
+      }
+      try {
+        requested = true;
+        requested = await startCallTakeoverIfRequested(reservation);
+      } catch (error) {
         console.error(`Failed to start call take over for reservation ${reservation.sid}`, error);
-      });
+      }
+    };
     reservation.task.on('updated', startIfRequested);
     startIfRequested();
   };
