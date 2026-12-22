@@ -154,6 +154,7 @@ export const handleEvent = async (
     conference,
     direction,
     contactId,
+    transferTargetType,
   } = taskAttributes;
 
   if (isContactlessTask) {
@@ -204,8 +205,11 @@ export const handleEvent = async (
         ...currentAttributes,
         hrmContactReassignedTo: { taskSid, workerSid },
       }));
+      return;
     }
   }
+
+  if (!contactId && transferTargetType) return;
 
   console.debug('Creating HRM contact for task', taskSid, 'Hrm Account:', hrmAccountId);
 

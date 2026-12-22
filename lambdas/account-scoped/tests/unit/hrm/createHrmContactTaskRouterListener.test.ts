@@ -161,7 +161,7 @@ describe('handleEvent', () => {
         id: TEST_CONTACT_ID,
       }),
     );
-    mockPatchTaskAttributes.mockResolvedValue(newOk(undefined));
+    mockPatchTaskAttributes.mockResolvedValue(newOk({} as TaskInstance));
     mockGetExternalRecordingS3Location.mockResolvedValue(
       newOk({
         recordingSid: 'REtest',
@@ -179,23 +179,47 @@ describe('handleEvent', () => {
     expect(mockUpdateTask).not.toHaveBeenCalled();
   });
 
-  test('transfer task - sets sidWithTaskControl to reservation sid for worker', async () => {
+  test('transfer task without contact ID - does not create a contact', async () => {
     const eventFields = newEventFields({ transferTargetType: 'queue' });
     setTaskReturnedByFetch(eventFields);
     await handleEvent(eventFields, TEST_ACCOUNT_SID, twilioClient);
-    const originalAttributes = JSON.parse(eventFields.TaskAttributes);
     expect(mockFetch).not.toHaveBeenCalled();
-    expect(mockUpdateTask).toHaveBeenCalledWith(
-      expect.objectContaining({
-        attributes: JSON.stringify({
-          ...originalAttributes,
-          transferMeta: {
-            ...originalAttributes.transferMeta,
-            sidWithTaskControl: TEST_RESERVATION_FOR_TEST_WORKER_ON_TEST_TASK_SID,
-          },
-        }),
-      }),
+    expect(mockPatchTaskAttributes).not.toHaveBeenCalled();
+  });
+
+  test('task with existing contact ID - reassigns without creating a contact', async () => {
+    const eventFields = newEventFields({ contactId: TEST_CONTACT_ID });
+    await handleEvent(eventFields, TEST_ACCOUNT_SID, twilioClient);
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch.mock.calls[0][1]?.method).toBe('PATCH');
+    expect(mockPatchTaskAttributes).toHaveBeenCalledTimes(1);
+    expect(mockPatchTaskAttributes.mock.calls[0][2]({ other: 'kept' })).toEqual({
+      other: 'kept',
+      hrmContactReassignedTo: { taskSid: TEST_TASK_SID, workerSid: TEST_WORKER_SID },
+    });
+  });
+
+  test('missing existing contact - creates a replacement', async () => {
+    const notFound = {
+      ok: false,
+      status: 404,
+      text: async () => 'Not found',
+    } as Response;
+    mockFetch
+      .mockResolvedValueOnce(notFound)
+      .mockResolvedValueOnce(notFound)
+      .mockResolvedValueOnce(notFound);
+
+    await handleEvent(
+      newEventFields({ contactId: TEST_CONTACT_ID }),
+      TEST_ACCOUNT_SID,
+      twilioClient,
     );
+
+    expect(mockFetch).toHaveBeenCalledTimes(4);
+    expect(mockFetch.mock.calls[3][1]?.method).toBe('POST');
+    expect(mockPatchTaskAttributes).toHaveBeenCalledTimes(1);
   });
 
   test('not a transfer or offline contact - creates contact and updates task attributes with contact ID', async () => {

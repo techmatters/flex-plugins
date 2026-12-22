@@ -230,8 +230,10 @@ describe('transferStartHandler', () => {
     jest.clearAllMocks();
     mockPatchTaskAttributes.mockImplementation(async (_accountSid, _taskSid, update) => {
       const updatedAttributes = update(currentTaskAttributes);
-      currentTaskAttributes = updatedAttributes;
-      await mockUpdateTask({ attributes: JSON.stringify(updatedAttributes) });
+      if (updatedAttributes) {
+        currentTaskAttributes = updatedAttributes;
+        await mockUpdateTask({ attributes: JSON.stringify(updatedAttributes) });
+      }
       return { type: 'ok', data: undefined } as any;
     });
     setUpMockClient(ORIGINAL_TASK_ATTRIBUTES);

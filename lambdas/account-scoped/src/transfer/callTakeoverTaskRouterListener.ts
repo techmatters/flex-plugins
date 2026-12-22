@@ -29,8 +29,8 @@ import { EventFields } from '../taskrouter';
 import { patchTaskAttributes } from '../task/patchTaskAttributes';
 import { TakeoverRequest } from './callTakeover';
 
-const isSameRequest = (a: TakeoverRequest | undefined, b: TakeoverRequest) =>
-  a?.requestedBy === b.requestedBy && a?.requestedAt === b.requestedAt;
+const isSameRequest = (a: TakeoverRequest | undefined, b: TakeoverRequest | undefined) =>
+  Boolean(a && b && a.requestedBy === b.requestedBy && a.requestedAt === b.requestedAt);
 
 /**
  * Once the supervisor's reservation for a started call take over resolves, the request is cleared (accepted)
@@ -54,7 +54,8 @@ const callTakeoverHandler: TaskRouterEventHandler = async (
   const eventTakeoverRequest: TakeoverRequest = attributesFromRequest.takeoverRequest;
   console.debug(`${logPrefix} Started.`);
   const result = await patchTaskAttributes(accountSid, taskSid, attributes => {
-    const currentTakeoverRequest: TakeoverRequest = attributes.takeoverRequest;
+    const currentTakeoverRequest: TakeoverRequest | undefined =
+      attributes.takeoverRequest;
     if (
       currentTakeoverRequest?.status !== 'started' ||
       currentTakeoverRequest.requestedBy !== workerSid
@@ -86,11 +87,11 @@ const callTakeoverHandler: TaskRouterEventHandler = async (
       `${logPrefix} Associated reservation fired ${eventType} event, failing takeover.`,
       attributesFromRequest,
       'updated to',
-      { ...attributesFromRequest, status: 'failed', reason: eventType },
+      { ...currentTakeoverRequest, status: 'failed', reason: eventType },
     );
     return {
       ...attributes,
-      takeoverRequest: { ...attributesFromRequest, status: 'failed', reason: eventType },
+      takeoverRequest: { ...currentTakeoverRequest, status: 'failed', reason: eventType },
     };
   });
   if (isErr(result)) {

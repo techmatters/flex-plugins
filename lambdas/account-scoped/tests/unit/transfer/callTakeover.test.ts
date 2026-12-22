@@ -142,7 +142,7 @@ beforeEach(() => {
   mockGetTwilioClient.mockResolvedValue(mockClient as twilio.Twilio);
   mockGetWorkspaceSid.mockResolvedValue(TEST_WORKSPACE_SID);
   mockPatchTaskAttributes.mockImplementation(async (_accountSid, _taskSid, update) => {
-    currentAttributes = update(currentAttributes);
+    currentAttributes = update(currentAttributes) ?? currentAttributes;
     return newOk(undefined) as any;
   });
   mockWithAvailableWorkerForTask.mockImplementation(
