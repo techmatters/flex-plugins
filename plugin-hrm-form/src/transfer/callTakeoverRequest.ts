@@ -154,6 +154,7 @@ export const setUpCallTakeoverRequests = (workerClient: Worker) => {
         requested = true;
         requested = await startCallTakeoverIfRequested(reservation);
       } catch (error) {
+        requested = false;
         console.error(`Failed to start call take over for reservation ${reservation.sid}`, error);
       }
     };
