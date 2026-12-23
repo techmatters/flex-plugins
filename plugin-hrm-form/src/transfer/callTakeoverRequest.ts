@@ -27,10 +27,9 @@ import { updateCallTakeoverStatus } from '../services/twilioTaskService';
 import { TaskSID } from '../types/twilio';
 import { transferModes } from '../states/DomainConstants';
 import { canTransferConference } from './transferTaskState';
-import { SUPERVISOR_TAKEOVER_NOTIFICATION_ID } from './takeoverReservation';
+import { isCallTakeoverRequestFresh, SUPERVISOR_TAKEOVER_NOTIFICATION_ID } from './takeoverReservation';
 
-// Matches the lambda: the server rejects claims on older requests anyway, this just avoids the round trip
-export const CALL_TAKEOVER_REQUEST_TTL_MS = 30 * 1000;
+export { CALL_TAKEOVER_REQUEST_TTL_MS } from './takeoverReservation';
 
 export type CallTakeoverRequest = {
   requestedBy: string;
@@ -41,8 +40,7 @@ export type CallTakeoverRequest = {
   reason?: string;
 };
 
-const isExpired = (request: CallTakeoverRequest, now: number) =>
-  now - Date.parse(request.requestedAt) > CALL_TAKEOVER_REQUEST_TTL_MS;
+const isExpired = (request: CallTakeoverRequest, now: number) => !isCallTakeoverRequestFresh(request, now);
 
 export const isCallTakeoverInProgress = (request: CallTakeoverRequest | undefined, now: number): boolean =>
   Boolean(request && request.status !== 'failed' && !isExpired(request, now));

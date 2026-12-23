@@ -18,6 +18,7 @@ import type { Reservation } from 'twilio-taskrouter';
 
 import {
   acceptSelfInitiatedTakeover,
+  CALL_TAKEOVER_REQUEST_TTL_MS,
   isSupervisorTakeoverOfTask,
   notifySupervisorTakeoverIfNeeded,
   stopMonitoringCall,
@@ -105,7 +106,9 @@ describe('acceptSelfInitiatedTakeover', () => {
 describe('acceptSelfInitiatedTakeover - call take overs', () => {
   const callReservation = (takeoverRequest: Record<string, unknown> | undefined, sid = 'WR-supervisor') =>
     (({ sid, task: { attributes: { takeoverRequest } } } as unknown) as Reservation);
+  const NOW = Date.parse('2026-12-23T11:00:00.000Z');
   const startedRequest = {
+    requestedAt: new Date(NOW).toISOString(),
     requestedBy: mockWorkerSid,
     status: 'started',
     originalReservation: 'WR-counselor',
@@ -114,6 +117,11 @@ describe('acceptSelfInitiatedTakeover - call take overs', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockMonitoredTask = null;
+    jest.spyOn(Date, 'now').mockReturnValue(NOW);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it.each(['requested', 'started'])('accepts a call takeover in %s state', async status => {
@@ -134,7 +142,17 @@ describe('acceptSelfInitiatedTakeover - call take overs', () => {
   it.each([
     ['requested by another supervisor', { ...startedRequest, requestedBy: 'WK-another' }],
     ['failed', { ...startedRequest, status: 'failed' }],
-  ])('does not accept a reservation for a take over %s', async (_, request) => {
+    [
+      'expired requested',
+      {
+        ...startedRequest,
+        status: 'requested',
+        requestedAt: new Date(NOW - CALL_TAKEOVER_REQUEST_TTL_MS - 1).toISOString(),
+      },
+    ],
+    ['invalid timestamp', { ...startedRequest, requestedAt: 'not-a-timestamp' }],
+    ['future-dated', { ...startedRequest, requestedAt: new Date(NOW + 1).toISOString() }],
+  ])('does not accept a reservation for a %s takeover request', async (_, request) => {
     await acceptSelfInitiatedTakeover(callReservation(request));
 
     expect(mockInvokeAction).not.toHaveBeenCalled();

@@ -23,6 +23,14 @@ export const TAKEOVER_SUCCESS_NOTIFICATION_ID = 'TakeOver_SucceededNotification'
 export const SUPERVISOR_TAKEOVER_NOTIFICATION_ID = 'Supervisor_TakeOver_Notification';
 export const TAKEOVER_FAILED_NOTIFICATION_ID = 'TakeOver_FailedNotification';
 
+// Matches the lambda: the server rejects claims on older requests anyway, this just avoids the round trip
+export const CALL_TAKEOVER_REQUEST_TTL_MS = 30 * 1000;
+
+export const isCallTakeoverRequestFresh = (request: Pick<CallTakeoverRequest, 'requestedAt'>, now: number) => {
+  const requestedAt = Date.parse(request.requestedAt);
+  return Number.isFinite(requestedAt) && requestedAt <= now && now - requestedAt <= CALL_TAKEOVER_REQUEST_TTL_MS;
+};
+
 type TransferMetadata = {
   initiatingWorkerSid?: string;
   originalTask?: string;
@@ -69,7 +77,8 @@ const isOwnCallTakeoverReservation = (reservation: Reservation, workerSid: strin
     request &&
       request.status !== 'failed' &&
       request.requestedBy === workerSid &&
-      request.originalReservation !== reservation.sid,
+      request.originalReservation !== reservation.sid &&
+      isCallTakeoverRequestFresh(request, Date.now()),
   );
 };
 
