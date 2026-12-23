@@ -284,7 +284,7 @@ describe('requestCallTakeoverHandler', () => {
       currentAttributes.takeoverRequest.status = 'failed';
       await advanceTimers(POLL_INTERVAL_MS);
 
-      expect(isOk(await result)).toBe(true);
+      expectHttpError(await result, 409);
     });
 
     test('stops waiting when the request expires', async () => {
@@ -295,7 +295,7 @@ describe('requestCallTakeoverHandler', () => {
 
       await advanceTimers(2 * POLL_INTERVAL_MS);
 
-      expect(isOk(await result)).toBe(true);
+      expectHttpError(await result, 409);
     });
 
     test('request not recorded - returns the error without waiting', async () => {
@@ -341,7 +341,7 @@ describe('requestCallTakeoverHandler', () => {
     expect(currentAttributes.takeoverRequest.status).toBe('requested');
     currentAttributes.takeoverRequest.status = 'failed';
     await advanceTimers(POLL_INTERVAL_MS);
-    expect(isOk(await result)).toBe(true);
+    expectHttpError(await result, 409);
   });
 
   test('fresh pending request - returns 409', async () => {
@@ -367,7 +367,7 @@ describe('requestCallTakeoverHandler', () => {
     expect(currentAttributes.takeoverRequest).toStrictEqual(pendingRequest());
     currentAttributes.takeoverRequest.status = 'failed';
     await advanceTimers(POLL_INTERVAL_MS);
-    expect(isOk(await result)).toBe(true);
+    expectHttpError(await result, 409);
   });
 
   test('expired or failed request - replaced with a new one', async () => {
@@ -383,7 +383,7 @@ describe('requestCallTakeoverHandler', () => {
     expect(currentAttributes.takeoverRequest).toStrictEqual(pendingRequest());
     currentAttributes.takeoverRequest.status = 'failed';
     await advanceTimers(POLL_INTERVAL_MS);
-    expect(isOk(await result)).toBe(true);
+    expectHttpError(await result, 409);
 
     currentAttributes = { takeoverRequest: pendingRequest({ status: 'failed' }) };
     result = requestTakeover();
@@ -396,7 +396,7 @@ describe('requestCallTakeoverHandler', () => {
     );
     currentAttributes.takeoverRequest.status = 'failed';
     await advanceTimers(POLL_INTERVAL_MS);
-    expect(isOk(await result)).toBe(true);
+    expectHttpError(await result, 409);
   });
 
   test('patch fails - returns 500', async () => {
