@@ -118,18 +118,6 @@ const isWarmVoiceTransferRejected = (
   taskAttributes.transferMeta &&
   taskAttributes.transferMeta.mode === 'WARM';
 
-const isVoiceTransferOriginalInWrapup = (
-  eventType: EventType,
-  taskChannelUniqueName: string,
-  taskAttributes: { transferMeta?: TransferMeta },
-) =>
-  eventType === RESERVATION_WRAPUP &&
-  taskChannelUniqueName === 'voice' &&
-  taskAttributes.transferMeta &&
-  (taskAttributes.transferMeta.transferStatus === 'accepted' ||
-    (taskAttributes.transferMeta.mode === 'COLD' &&
-      taskAttributes.transferMeta.transferStatus === 'transferring'));
-
 const isWarmVoiceTransferTimedOut = (
   eventType: EventType,
   taskChannelUniqueName: string,
@@ -373,28 +361,6 @@ const transfersHandler: TaskRouterEventHandler = async (
           unknown
         >,
         taskSid,
-      );
-      return;
-    }
-
-    if (
-      isVoiceTransferOriginalInWrapup(eventType, taskChannelUniqueName, taskAttributes)
-    ) {
-      console.info(
-        `TransfersListener: handling voice transfer wrapup for account ${accountSid}, task ${taskSid}`,
-      );
-
-      const { originalTask: originalTaskSid, originalReservation } =
-        taskAttributes.transferMeta!;
-
-      await client.taskrouter.v1.workspaces
-        .get(workspaceSid)
-        .tasks.get(originalTaskSid)
-        .reservations.get(originalReservation)
-        .update({ reservationStatus: 'completed' });
-
-      console.info(
-        `TransfersListener: voice transfer wrapup handled for account ${accountSid}, task ${taskSid}, original task ${originalTaskSid}`,
       );
       return;
     }
