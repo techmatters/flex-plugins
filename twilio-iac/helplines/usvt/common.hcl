@@ -20,6 +20,15 @@ locals {
       en : ["pre_survey"]
     }
 
+    channel_attributes = {
+      webchat : "/app/twilio-iac/helplines/templates/channel-attributes/webchat.tftpl"
+      voice : "/app/twilio-iac/helplines/templates/channel-attributes/voice.tftpl"
+      default : "/app/twilio-iac/helplines/templates/channel-attributes/default.tftpl"
+      chat-conversations : "/app/twilio-iac/helplines/templates/channel-attributes/chat-conversations.tftpl"
+      default-conversations : "/app/twilio-iac/helplines/templates/channel-attributes/default-conversations.tftpl"
+      sms-conversations : "/app/twilio-iac/helplines/usvt/templates/channel-attributes/sms-conversations.tftpl"
+    }
+
     workflows = {
       master : {
         friendly_name = "Master Workflow"
