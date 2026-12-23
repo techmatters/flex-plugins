@@ -57,6 +57,13 @@ ENV LD_LIBRARY_PATH=/var/lang/lib:/lib64:/usr/lib64:/var/runtime:/var/runtime/li
 ENV LAMBDA_TASK_ROOT=/var/task
 ENV LAMBDA_RUNTIME_DIR=/var/runtime
 
+# Build identity (git ref and commit) passed in by the lambda CI. Declared in this final stage so the
+# running Lambda sees it; the account-scoped Lambda returns it in the X-Aselo-Version response header.
+ARG git_ref=unknown
+ENV ASELO_GIT_REF=${git_ref}
+ARG git_sha=unknown
+ENV ASELO_GIT_SHA=${git_sha}
+
 WORKDIR /var/task
 
 ENTRYPOINT ["/lambda-entrypoint.sh"]
