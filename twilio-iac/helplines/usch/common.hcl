@@ -88,7 +88,7 @@ locals {
         available     = false
       },
       refused : {
-        friendly_name = "Refused"
+        friendly_name = "Missed"
         available     = false
       },
       meeting : {
