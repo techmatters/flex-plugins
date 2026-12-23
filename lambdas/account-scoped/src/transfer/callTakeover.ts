@@ -225,7 +225,9 @@ export const requestCallTakeoverHandler: FlexValidatedHandler = async (
     console.info(
       `${logPrefix} Call take over by ${supervisorValidation.data.type === 'worker' && supervisorValidation.data.worker.available ? 'available' : 'offline'} supervisor ${supervisorSid} ended: ${outcome}`,
     );
-    return recordResult;
+    return outcome === 'accepted'
+      ? recordResult
+      : newHttpErrorResult(`Call take over ${outcome}`, 409);
   };
 
   if (supervisorValidation.data.type === 'worker') {
