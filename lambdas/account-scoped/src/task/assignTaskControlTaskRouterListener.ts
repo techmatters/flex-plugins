@@ -67,10 +67,9 @@ export const handleEvent = async (
     'Assigning task control for transferred task on reservation accepted handler invoke',
     taskSid,
   );
-  const taskAttributes = taskAttributesString ? JSON.parse(taskAttributesString) : {};
-  const { transferMeta } = taskAttributes;
+  const { transferMeta } = taskAttributesString ? JSON.parse(taskAttributesString) : {};
 
-  if (transferMeta?.mode === 'COLD') {
+  if (transferMeta) {
     await assignTaskControlForTransfer(accountSid, workerSid, taskSid);
   }
 };
