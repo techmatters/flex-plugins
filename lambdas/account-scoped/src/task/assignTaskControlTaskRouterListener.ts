@@ -28,6 +28,7 @@ const assignTaskControlForTransfer = async (
   accountSid: AccountSID,
   workerSid: WorkerSID,
   taskSid: TaskSID,
+  originalReservation: string,
 ) => {
   const client = await getTwilioClient(accountSid);
   const taskContext = client.taskrouter.v1.workspaces
@@ -38,17 +39,28 @@ const assignTaskControlForTransfer = async (
     r => r.workerSid === workerSid && r.reservationStatus === 'accepted',
   );
   if (thisWorkersReservation) {
-    const result = await patchTaskAttributes(accountSid, taskSid, currentAttributes => ({
-      ...currentAttributes,
-      transferMeta: {
-        ...currentAttributes.transferMeta,
-        sidWithTaskControl: thisWorkersReservation.sid,
+    const result = await patchTaskAttributes(
+      accountSid,
+      taskSid,
+      currentAttributes => {
+        const current = currentAttributes.transferMeta;
+        if (
+          current?.mode !== 'COLD' ||
+          current.originalReservation !== originalReservation
+        ) {
+          return null;
+        }
+        return {
+          ...currentAttributes,
+          transferMeta: {
+            ...current,
+            sidWithTaskControl: thisWorkersReservation.sid,
+          },
+        };
       },
-    }));
-    if (isErr(result)) throw new Error(result.message);
-    console.info(
-      `Set sidWithTaskControl to ${thisWorkersReservation.sid} for task ${taskSid}, giving control of it to worker ${workerSid}, who is accepting the transfer.`,
+      { requireEtag: true },
     );
+    if (isErr(result)) throw new Error(result.message);
   } else
     console.warn(
       `Could not find reservation on task ${taskSid} for worker ${workerSid}, even though they are accepting the task. Cannot set sidWithTaskControl to complete transfer.`,
@@ -70,8 +82,13 @@ export const handleEvent = async (
   const taskAttributes = taskAttributesString ? JSON.parse(taskAttributesString) : {};
   const { transferMeta } = taskAttributes;
 
-  if (transferMeta?.mode === 'COLD') {
-    await assignTaskControlForTransfer(accountSid, workerSid, taskSid);
+  if (transferMeta?.mode === 'COLD' && transferMeta.originalReservation) {
+    await assignTaskControlForTransfer(
+      accountSid,
+      workerSid,
+      taskSid,
+      transferMeta.originalReservation,
+    );
   }
 };
 

@@ -49,7 +49,11 @@ const event = {
   TaskSid: TEST_TASK_SID,
   WorkerSid: TEST_WORKER_SID,
   TaskAttributes: JSON.stringify({
-    transferMeta: { mode: 'COLD', transferStatus: 'transferring' },
+    transferMeta: {
+      mode: 'COLD',
+      transferStatus: 'transferring',
+      originalReservation: 'WRoriginal',
+    },
   }),
 } as EventFields;
 
@@ -85,14 +89,38 @@ test('assigns control to the accepted reservation without overwriting current tr
     TEST_ACCOUNT_SID,
     TEST_TASK_SID,
     expect.any(Function),
+    { requireEtag: true },
   );
   const update = mockPatchTaskAttributes.mock.calls[0][2];
-  expect(update({ other: 'kept', transferMeta: { transferStatus: 'accepted' } })).toEqual(
-    {
+  expect(
+    update({
       other: 'kept',
-      transferMeta: { transferStatus: 'accepted', sidWithTaskControl: 'WRaccepted' },
+      transferMeta: {
+        mode: 'COLD',
+        originalReservation: 'WRoriginal',
+        transferStatus: 'accepted',
+      },
+    }),
+  ).toEqual({
+    other: 'kept',
+    transferMeta: {
+      mode: 'COLD',
+      originalReservation: 'WRoriginal',
+      transferStatus: 'accepted',
+      sidWithTaskControl: 'WRaccepted',
     },
-  );
+  });
+});
+
+test.each([
+  ['a newer cold transfer', { mode: 'COLD', originalReservation: 'WRnew' }],
+  ['a newer warm transfer', { mode: 'WARM', originalReservation: 'WRoriginal' }],
+  ['missing transfer metadata', undefined],
+  ['a missing original reservation', { mode: 'COLD' }],
+])('does not overwrite control for %s', async (_description, transferMeta) => {
+  await handleEvent(event, TEST_ACCOUNT_SID);
+  const update = mockPatchTaskAttributes.mock.calls[0][2];
+  expect(update({ transferMeta })).toBeNull();
 });
 
 test('does not assign control to a historical reservation', async () => {
@@ -107,6 +135,7 @@ test.each([
   ['warm transfer', { transferMeta: { mode: 'WARM', transferStatus: 'transferring' } }],
   ['no transfer metadata', {}],
   ['transfer mode missing', { transferMeta: { transferStatus: 'transferring' } }],
+  ['original reservation missing', { transferMeta: { mode: 'COLD' } }],
 ])('does not assign control for %s', async (_description, attributes) => {
   await handleEvent(
     { ...event, TaskAttributes: JSON.stringify(attributes) },
