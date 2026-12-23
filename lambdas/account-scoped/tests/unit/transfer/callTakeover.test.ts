@@ -419,11 +419,21 @@ describe('updateCallTakeoverStatusHandler', () => {
   });
 
   test('counselor claims a pending request', async () => {
-    expect(isOk(await updateStatus({ status: 'started' }))).toBe(true);
+    expect(
+      isOk(await updateStatus({ status: 'started', requestedAt: NOW.toISOString() })),
+    ).toBe(true);
     expect(currentAttributes).toStrictEqual({
       other: 'kept',
       takeoverRequest: pendingRequest({ status: 'started' }),
     });
+  });
+
+  test('does not claim a newer request using a stale event', async () => {
+    expectHttpError(
+      await updateStatus({ status: 'started', requestedAt: '2020-01-01T00:00:00Z' }),
+      409,
+    );
+    expect(currentAttributes.takeoverRequest.status).toBe('requested');
   });
 
   test('second claim (e.g. another Flex tab) - returns 409', async () => {

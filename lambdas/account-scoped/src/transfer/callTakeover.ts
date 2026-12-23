@@ -273,6 +273,7 @@ type UpdateStatusBody = {
   taskSid?: TaskSID;
   status?: Exclude<TakeoverRequestStatus, 'requested'>;
   reason?: string;
+  requestedAt?: string;
 };
 
 /**
@@ -284,7 +285,7 @@ export const updateCallTakeoverStatusHandler: FlexValidatedHandler = async (
   { body, tokenResult },
   accountSid,
 ) => {
-  const { taskSid, status, reason } = body as UpdateStatusBody;
+  const { taskSid, status, reason, requestedAt } = body as UpdateStatusBody;
   const logPrefix = `[CallTakeover function:updateCallTakeoverStatusHandler ${accountSid}/${taskSid} target status: ${status}, reason '${reason}']:`;
   if (!taskSid) {
     console.warn(`${logPrefix} Missing task sid`);
@@ -315,6 +316,9 @@ export const updateCallTakeoverStatusHandler: FlexValidatedHandler = async (
       );
     }
     if (status === 'started') {
+      if (requestedAt && request.requestedAt !== requestedAt) {
+        throw new CallTakeoverError('Take over request has changed', 409);
+      }
       if (request.status !== 'requested') {
         console.warn(`${logPrefix} Take over already started or failed`, request);
         throw new CallTakeoverError('Take over already started or failed', 409);

@@ -99,6 +99,7 @@ describe('newStartTakeoverAsyncAction', () => {
 
     expect(store.getState()[TASK_SID].takeover).toStrictEqual({
       status: 'pending',
+      requestedAt: expect.any(Number),
       requestedAtBeforeTakeover: EARLIER_REQUESTED_AT,
     });
     await requestStarted;
@@ -107,7 +108,11 @@ describe('newStartTakeoverAsyncAction', () => {
     expect(mockInvokeAction).not.toHaveBeenCalled();
     finishRequest();
     await dispatched;
-    expect(store.getState()[TASK_SID].takeover).toBeUndefined();
+    expect(store.getState()[TASK_SID].takeover).toStrictEqual({
+      status: 'completed',
+      requestedAt: expect.any(Number),
+      requestedAtBeforeTakeover: EARLIER_REQUESTED_AT,
+    });
   });
 
   test('chat task - cold transfers the task to the supervisor', async () => {
@@ -130,7 +135,7 @@ describe('newStartTakeoverAsyncAction', () => {
     expect(store.getState()[TASK_SID].takeover.status).toBe('pending');
     finishTransfer();
     await dispatched;
-    expect(store.getState()[TASK_SID].takeover).toBeUndefined();
+    expect(store.getState()[TASK_SID].takeover.status).toBe('completed');
   });
 
   test('call take over request rejected - failed with the error, and notifies the supervisor', async () => {
@@ -141,9 +146,28 @@ describe('newStartTakeoverAsyncAction', () => {
 
     expect(store.getState()[TASK_SID].takeover).toStrictEqual({
       status: 'failed',
+      requestedAt: expect.any(Number),
+      requestedAtBeforeTakeover: EARLIER_REQUESTED_AT,
       error: 'A take over is already active for this task',
     });
     expect(mockShowNotificationSingle).toHaveBeenCalledWith(TAKEOVER_FAILED_NOTIFICATION_ID);
+  });
+
+  test('a late successful response does not overwrite a reported failure', async () => {
+    mockIsCallTask.mockReturnValue(true);
+    let finishRequest!: () => void;
+    mockRequestCallTakeover.mockReturnValue(
+      new Promise<void>(resolve => {
+        finishRequest = resolve;
+      }),
+    );
+    const store = testStore();
+    const dispatched = dispatchAndSettle(store, newStartTakeoverAsyncAction(task, SUPERVISOR_SID));
+    await Promise.resolve();
+    await dispatchAndSettle(store, newFailCallTakeoverAsyncAction(TASK_SID, 'failed', false));
+    finishRequest();
+    await dispatched;
+    expect(store.getState()[TASK_SID].takeover.status).toBe('failed');
   });
 
   test('chat transfer rejected - failed, without the call take over notification', async () => {
@@ -192,9 +216,9 @@ describe('newFailCallTakeoverAsyncAction', () => {
 describe('take over reducer', () => {
   const pendingState = { [TASK_SID]: { queueGreetings: { dismissedPopup: true }, takeover: { status: 'pending' } } };
 
-  test('CLEAR_TAKEOVER - removes the take over and keeps other task metadata', () => {
+  test('CLEAR_TAKEOVER - completes the take over and keeps other task metadata', () => {
     expect(reduce(pendingState as any, newClearTakeoverAction(TASK_SID))).toStrictEqual({
-      [TASK_SID]: { queueGreetings: { dismissedPopup: true }, takeover: undefined },
+      [TASK_SID]: { queueGreetings: { dismissedPopup: true }, takeover: { status: 'completed' } },
     });
   });
 

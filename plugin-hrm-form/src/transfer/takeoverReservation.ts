@@ -18,18 +18,14 @@ import { Actions, Manager, Notifications } from '@twilio/flex-ui';
 import type { Reservation } from 'twilio-taskrouter';
 
 import type { CallTakeoverRequest } from './callTakeoverRequest';
+import { namespace } from '../states/storeNamespaces';
 
 export const TAKEOVER_SUCCESS_NOTIFICATION_ID = 'TakeOver_SucceededNotification';
 export const SUPERVISOR_TAKEOVER_NOTIFICATION_ID = 'Supervisor_TakeOver_Notification';
 export const TAKEOVER_FAILED_NOTIFICATION_ID = 'TakeOver_FailedNotification';
 
-// Matches the lambda: the server rejects claims on older requests anyway, this just avoids the round trip
+// Matches the lambda's request expiry.
 export const CALL_TAKEOVER_REQUEST_TTL_MS = 30 * 1000;
-
-export const isCallTakeoverRequestFresh = (request: Pick<CallTakeoverRequest, 'requestedAt'>, now: number) => {
-  const requestedAt = Date.parse(request.requestedAt);
-  return Number.isFinite(requestedAt) && requestedAt <= now && now - requestedAt <= CALL_TAKEOVER_REQUEST_TTL_MS;
-};
 
 type TransferMetadata = {
   initiatingWorkerSid?: string;
@@ -71,6 +67,10 @@ export const stopMonitoringCall = async () => {
 // Call take overs are transferred from the counselor's client, on the same task, so they're matched on the takeover request instead of initiatedByWorker
 const isOwnCallTakeoverReservation = (reservation: Reservation, workerSid: string) => {
   const request: CallTakeoverRequest | undefined = reservation.task.attributes?.takeoverRequest;
+  const takeover = Manager.getInstance().store.getState()[namespace]?.taskScopedMetadata?.[reservation.task.sid]
+    ?.takeover;
+  const requestedAt = takeover?.requestedAt;
+  const now = Date.now();
   return Boolean(
     // Takeover state is often stale because of races between updating the takeover request and the reservation being created
     // So it can be 'requested' or 'started' by the time the request comes through
@@ -78,7 +78,13 @@ const isOwnCallTakeoverReservation = (reservation: Reservation, workerSid: strin
       request.status !== 'failed' &&
       request.requestedBy === workerSid &&
       request.originalReservation !== reservation.sid &&
-      isCallTakeoverRequestFresh(request, Date.now()),
+      Number.isFinite(Date.parse(request.requestedAt)) &&
+      request.requestedAt !== takeover?.requestedAtBeforeTakeover &&
+      takeover?.status !== 'failed' &&
+      typeof requestedAt === 'number' &&
+      Number.isFinite(requestedAt) &&
+      requestedAt <= now &&
+      now - requestedAt <= CALL_TAKEOVER_REQUEST_TTL_MS,
   );
 };
 

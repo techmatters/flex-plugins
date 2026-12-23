@@ -19,8 +19,6 @@ import { EventEmitter } from 'events';
 import type { Reservation, Worker } from 'twilio-taskrouter';
 
 import {
-  CALL_TAKEOVER_REQUEST_TTL_MS,
-  isCallTakeoverInProgress,
   isCallTakeoverRequestForReservation,
   setUpCallTakeoverRequests,
   startCallTakeoverIfRequested,
@@ -66,7 +64,6 @@ const newDependencies = () => ({
   transferTask: jest.fn(async () => undefined),
   updateStatus: jest.fn(async () => undefined),
   notifyCounselor: jest.fn(),
-  now: () => NOW,
 });
 
 beforeEach(() => {
@@ -76,7 +73,7 @@ beforeEach(() => {
 
 describe('isCallTakeoverRequestForReservation', () => {
   test('pending request for the accepted reservation - true', () => {
-    expect(isCallTakeoverRequestForReservation(newReservation(), NOW)).toBe(true);
+    expect(isCallTakeoverRequestForReservation(newReservation())).toBe(true);
   });
 
   test.each([
@@ -85,26 +82,19 @@ describe('isCallTakeoverRequestForReservation', () => {
     ['request failed', newRequest({ status: 'failed' })],
     ['request for another reservation', newRequest({ originalReservation: 'WRother' })],
     ['request made by this worker', newRequest({ requestedBy: COUNSELOR_SID })],
-    ['expired request', newRequest({ requestedAt: new Date(NOW - CALL_TAKEOVER_REQUEST_TTL_MS - 1).toISOString() })],
+    ['invalid timestamp', newRequest({ requestedAt: 'invalid' })],
   ])('%s - false', (_, request) => {
-    expect(isCallTakeoverRequestForReservation(newReservation(request), NOW)).toBe(false);
+    expect(isCallTakeoverRequestForReservation(newReservation(request))).toBe(false);
   });
 
   test('reservation not accepted (e.g. the supervisor reservation, same task) - false', () => {
     const reservation = { ...newReservation(), status: 'pending' } as Reservation;
-    expect(isCallTakeoverRequestForReservation(reservation, NOW)).toBe(false);
+    expect(isCallTakeoverRequestForReservation(reservation)).toBe(false);
   });
-});
-
-describe('isCallTakeoverInProgress', () => {
-  test.each([
-    ['no request', undefined, false],
-    ['fresh requested', newRequest(), true],
-    ['fresh started', newRequest({ status: 'started' }), true],
-    ['failed', newRequest({ status: 'failed' }), false],
-    ['expired', newRequest({ requestedAt: new Date(NOW - CALL_TAKEOVER_REQUEST_TTL_MS - 1).toISOString() }), false],
-  ])('%s - %p', (_, request, expected) => {
-    expect(isCallTakeoverInProgress(request as any, NOW)).toBe(expected);
+  test('server timestamp is not compared with the counselor clock', () => {
+    expect(
+      isCallTakeoverRequestForReservation(newReservation(newRequest({ requestedAt: '2099-01-01T00:00:00Z' }))),
+    ).toBe(true);
   });
 });
 
@@ -114,7 +104,11 @@ describe('startCallTakeoverIfRequested', () => {
     await startCallTakeoverIfRequested(newReservation(), dependencies);
 
     expect(dependencies.updateStatus).toHaveBeenCalledTimes(1);
-    expect(dependencies.updateStatus).toHaveBeenCalledWith({ taskSid: TASK_SID, status: 'started' });
+    expect(dependencies.updateStatus).toHaveBeenCalledWith({
+      taskSid: TASK_SID,
+      status: 'started',
+      requestedAt: newRequest().requestedAt,
+    });
     expect(dependencies.transferTask).toHaveBeenCalledWith({
       task: flexTask,
       targetSid: SUPERVISOR_SID,
@@ -140,6 +134,19 @@ describe('startCallTakeoverIfRequested', () => {
     expect(dependencies.transferTask).not.toHaveBeenCalled();
   });
 
+  test('an expired request rejected by the server does not transfer', async () => {
+    const dependencies = newDependencies();
+    dependencies.updateStatus.mockRejectedValueOnce(new Error('expired'));
+    const request = newRequest({ requestedAt: '2020-01-01T00:00:00.000Z' });
+    expect(await startCallTakeoverIfRequested(newReservation(request), dependencies)).toBe(false);
+    expect(dependencies.updateStatus).toHaveBeenCalledWith({
+      taskSid: TASK_SID,
+      status: 'started',
+      requestedAt: request.requestedAt,
+    });
+    expect(dependencies.transferTask).not.toHaveBeenCalled();
+  });
+
   test('failed conference precheck reports failure without transferring', async () => {
     mockCanTransferConference.mockReturnValue(false);
     const dependencies = newDependencies();
@@ -148,7 +155,11 @@ describe('startCallTakeoverIfRequested', () => {
     expect(result).toBe(false);
     expect(dependencies.transferTask).not.toHaveBeenCalled();
     expect(dependencies.updateStatus).toHaveBeenCalledTimes(2);
-    expect(dependencies.updateStatus).toHaveBeenNthCalledWith(1, { taskSid: TASK_SID, status: 'started' });
+    expect(dependencies.updateStatus).toHaveBeenNthCalledWith(1, {
+      taskSid: TASK_SID,
+      status: 'started',
+      requestedAt: newRequest().requestedAt,
+    });
     expect(dependencies.updateStatus).toHaveBeenNthCalledWith(2, {
       taskSid: TASK_SID,
       status: 'failed',

@@ -27,7 +27,7 @@ import { updateCallTakeoverStatus } from '../services/twilioTaskService';
 import { TaskSID } from '../types/twilio';
 import { transferModes } from '../states/DomainConstants';
 import { canTransferConference } from './transferTaskState';
-import { isCallTakeoverRequestFresh, SUPERVISOR_TAKEOVER_NOTIFICATION_ID } from './takeoverReservation';
+import { SUPERVISOR_TAKEOVER_NOTIFICATION_ID } from './takeoverReservation';
 
 export { CALL_TAKEOVER_REQUEST_TTL_MS } from './takeoverReservation';
 
@@ -40,14 +40,8 @@ export type CallTakeoverRequest = {
   reason?: string;
 };
 
-const isExpired = (request: CallTakeoverRequest, now: number) => !isCallTakeoverRequestFresh(request, now);
-
-export const isCallTakeoverInProgress = (request: CallTakeoverRequest | undefined, now: number): boolean =>
-  Boolean(request && request.status !== 'failed' && !isExpired(request, now));
-
 export const isCallTakeoverRequestForReservation = (
   reservation: Pick<Reservation, 'sid' | 'status' | 'workerSid' | 'task'>,
-  now: number,
 ): boolean => {
   const request: CallTakeoverRequest | undefined = reservation.task.attributes?.takeoverRequest;
   return Boolean(
@@ -56,7 +50,7 @@ export const isCallTakeoverRequestForReservation = (
       reservation.status === 'accepted' &&
       request.originalReservation === reservation.sid &&
       request.requestedBy !== reservation.workerSid &&
-      !isExpired(request, now),
+      Number.isFinite(Date.parse(request.requestedAt)),
   );
 };
 
@@ -65,7 +59,6 @@ type Dependencies = {
   transferTask: (payload: unknown) => Promise<unknown>;
   updateStatus: typeof updateCallTakeoverStatus;
   notifyCounselor: () => void;
-  now: () => number;
 };
 
 const defaultDependencies: Dependencies = {
@@ -73,7 +66,6 @@ const defaultDependencies: Dependencies = {
   transferTask: payload => Actions.invokeAction('TransferTask', payload),
   updateStatus: updateCallTakeoverStatus,
   notifyCounselor: () => Notifications.showNotificationSingle(SUPERVISOR_TAKEOVER_NOTIFICATION_ID),
-  now: () => Date.now(),
 };
 
 const hasOutgoingTransferStarted = async (reservation: Reservation) => {
@@ -85,10 +77,10 @@ export const startCallTakeoverIfRequested = async (
   reservation: Reservation,
   dependencies: Dependencies = defaultDependencies,
 ): Promise<boolean> => {
-  if (!isCallTakeoverRequestForReservation(reservation, dependencies.now())) return false;
+  if (!isCallTakeoverRequestForReservation(reservation)) return false;
 
   const taskSid = reservation.task.sid as TaskSID;
-  const { requestedBy }: CallTakeoverRequest = reservation.task.attributes.takeoverRequest;
+  const { requestedBy, requestedAt }: CallTakeoverRequest = reservation.task.attributes.takeoverRequest;
   const reportFailure = (reason: string) =>
     dependencies.updateStatus({ taskSid, status: 'failed', reason }).catch(error => {
       console.error(`Failed to report failed call take over for task ${taskSid}`, error);
@@ -96,7 +88,7 @@ export const startCallTakeoverIfRequested = async (
 
   try {
     // Only one of the counselor's Flex tabs can claim the request, so the call is only transferred once
-    await dependencies.updateStatus({ taskSid, status: 'started' });
+    await dependencies.updateStatus({ taskSid, status: 'started', requestedAt });
   } catch (error) {
     console.info(`Call take over for task ${taskSid} not claimed by this client`, error);
     return false;
