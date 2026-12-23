@@ -165,6 +165,7 @@ type UpdateCallTakeoverStatusBody = {
   taskSid: TaskSID;
   status: 'started' | 'failed';
   reason?: string;
+  requestedAt?: string;
 };
 
 /**

@@ -207,3 +207,19 @@ jobs:
             channel: ${{ env.ASELO_DEPLOYS_CHANNEL_ID }}
             text: '`[Twilio lambdas - ${{ matrix.lambda_path }}]` Deployment of ${{ github.ref_type }} `${{ github.ref_name }}` requested by `${{ github.triggering_actor }}` completed with SHA ${{ github.sha }} to region `${{ matrix.region }}`, environment `${{ inputs.environment }}` :rocket:.'
         if: ${{ inputs.send-slack-message != 'false' }}
+
+  # One tag per lambda + environment, moved only when every region deployed (a region can't be deployed on its own)
+  tag_deployment:
+    runs-on: ubuntu-latest
+    needs: deploy_lambdas
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/actions
+
+      - name: Move deployment tag
+        uses: ./.github/actions/move-deploy-tag
+        with:
+          tag: deployed/lambda/${{ inputs.lambda_path }}/${{ inputs.environment }}

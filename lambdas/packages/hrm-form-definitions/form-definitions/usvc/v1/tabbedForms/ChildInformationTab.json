@@ -602,8 +602,8 @@
         "label": "Asian"
       },
       {
-        "value": "African ",
-        "label": "African "
+        "value": "African",
+        "label": "African"
       },
       {
         "value": "Black/African American",
@@ -1326,8 +1326,8 @@
         "label": "Wyoming"
       },
       {
-        "value": "U.S. Territory - American Somoa",
-        "label": "U.S. Territory - American Somoa"
+        "value": "U.S. Territory - American Samoa",
+        "label": "U.S. Territory - American Samoa"
       },
       {
         "value": "U.S. Territory - Guam",
@@ -1369,7 +1369,7 @@
   },
   {
     "name": "dcquadrant",
-    "label": "Dc Quadrant",
+    "label": "DC Quadrant",
     "type": "dependent-select",
     "isPII": false,
     "dependsOn": "state",
@@ -1716,7 +1716,7 @@
           "label": "N/A"
         }
       ],
-      "U.S. Territory - American Somoa": [
+      "U.S. Territory - American Samoa": [
         {
           "value": "N/A",
           "label": "N/A"

@@ -2,6 +2,24 @@
     "attributes": {
         "system_down" : false,
         "form_definitions_base_url": "https://assets-production.tl.techmatters.org/form-definitions/",
-        "resources_base_url": "https://hrm-production.tl.techmatters.org"
+        "resources_base_url": "https://hrm-production.tl.techmatters.org",
+        "postStudioFlows": {
+            "${task_queues.master}": {
+                "flowTrigger": "inProgressCall",
+                "studioFlowSid": "${studio_flow_sids.post_call_survey_en}"
+            },
+            "${task_queues.advocate_line}": {
+                "flowTrigger": "inProgressCall",
+                "studioFlowSid": "${studio_flow_sids.post_call_survey_en}"
+            },
+            "${task_queues.courage_first}": {
+                "flowTrigger": "inProgressCall",
+                "studioFlowSid": "${studio_flow_sids.post_call_survey_en}"
+            },
+            "${task_queues.childhelp_spanish}": {
+                "flowTrigger": "inProgressCall",
+                "studioFlowSid": "${studio_flow_sids.post_call_survey_es}"
+            }
+        }
     }
 }

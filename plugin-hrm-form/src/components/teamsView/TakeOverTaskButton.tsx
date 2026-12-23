@@ -28,11 +28,7 @@ import asyncDispatch from '../../states/asyncDispatch';
 import { newLoadContactFromHrmByTaskSidAsyncAction } from '../../states/contacts/saveContact';
 import { isTransferring } from '../../transfer/transferTaskState';
 import { selectIsContactCreating } from '../../states/contacts/selectContactSaveStatus';
-import {
-  CALL_TAKEOVER_REQUEST_TTL_MS,
-  CallTakeoverRequest,
-  isCallTakeoverInProgress,
-} from '../../transfer/callTakeoverRequest';
+import { CALL_TAKEOVER_REQUEST_TTL_MS, CallTakeoverRequest } from '../../transfer/callTakeoverRequest';
 import {
   newClearTakeoverAction,
   newFailCallTakeoverAsyncAction,
@@ -102,10 +98,7 @@ const TakeOverTaskButton: React.FC<TaskContextProps> = ({ task }) => {
   const disabledReason = firstApplicableReason([
     [!isSupervisor, 'TakeOver-Disabled-NotSupervisor'],
     [isCall && task.taskStatus !== 'assigned', 'TakeOver-Disabled-CallNotActive'],
-    [
-      isTransferring(task) || isPending || isCallTakeoverInProgress(callTakeoverRequest, Date.now()),
-      'TakeOver-Disabled-TransferInProgress',
-    ],
+    [isPending, 'TakeOver-Disabled-TransferInProgress'],
   ]);
 
   const startTakeover = () => {

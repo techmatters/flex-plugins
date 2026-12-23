@@ -18,6 +18,7 @@ import type { Reservation } from 'twilio-taskrouter';
 
 import {
   acceptSelfInitiatedTakeover,
+  CALL_TAKEOVER_REQUEST_TTL_MS,
   isSupervisorTakeoverOfTask,
   notifySupervisorTakeoverIfNeeded,
   stopMonitoringCall,
@@ -30,6 +31,7 @@ const mockShowNotificationSingle = jest.fn();
 const mockGetHrmConfig = jest.fn(() => ({ enableTakeovers: true }));
 const mockWorkerSid = 'WK-current-worker';
 let mockMonitoredTask: { taskSid: string } | null = null;
+let mockTakeover: Record<string, unknown> | undefined;
 
 jest.mock('../../hrmConfig', () => ({
   getHrmConfig: () => mockGetHrmConfig(),
@@ -40,7 +42,12 @@ jest.mock('@twilio/flex-ui', () => ({
   Manager: {
     getInstance: () => ({
       workerClient: { sid: mockWorkerSid },
-      store: { getState: () => ({ flex: { supervisor: { callMonitoring: { task: mockMonitoredTask } } } }) },
+      store: {
+        getState: () => ({
+          flex: { supervisor: { callMonitoring: { task: mockMonitoredTask } } },
+          'plugin-hrm-form': { taskScopedMetadata: { 'WT-call': { takeover: mockTakeover } } },
+        }),
+      },
     }),
   },
   Notifications: { showNotificationSingle: (...args) => mockShowNotificationSingle(...args) },
@@ -103,9 +110,11 @@ describe('acceptSelfInitiatedTakeover', () => {
 });
 
 describe('acceptSelfInitiatedTakeover - call take overs', () => {
-  const callReservation = (takeoverRequest: Record<string, unknown>, sid = 'WR-supervisor') =>
-    (({ sid, task: { attributes: { takeoverRequest } } } as unknown) as Reservation);
+  const callReservation = (takeoverRequest: Record<string, unknown> | undefined, sid = 'WR-supervisor') =>
+    (({ sid, task: { sid: 'WT-call', attributes: { takeoverRequest } } } as unknown) as Reservation);
+  const NOW = Date.parse('2026-12-23T11:00:00.000Z');
   const startedRequest = {
+    requestedAt: new Date(NOW).toISOString(),
     requestedBy: mockWorkerSid,
     status: 'started',
     originalReservation: 'WR-counselor',
@@ -114,10 +123,16 @@ describe('acceptSelfInitiatedTakeover - call take overs', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockMonitoredTask = null;
+    mockTakeover = { status: 'pending', clientRequestedAt: NOW };
+    jest.spyOn(Date, 'now').mockReturnValue(NOW);
   });
 
-  it('accepts the reservation for a call take over this supervisor started', async () => {
-    await acceptSelfInitiatedTakeover(callReservation(startedRequest));
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each(['requested', 'started'])('accepts a call takeover in %s state', async status => {
+    await acceptSelfInitiatedTakeover(callReservation({ ...startedRequest, status }));
 
     expect(mockInvokeAction).toHaveBeenCalledWith('AcceptTask', { sid: 'WR-supervisor' });
     expect(mockShowNotificationSingle).toHaveBeenCalledWith(TAKEOVER_SUCCESS_NOTIFICATION_ID);
@@ -133,16 +148,49 @@ describe('acceptSelfInitiatedTakeover - call take overs', () => {
 
   it.each([
     ['requested by another supervisor', { ...startedRequest, requestedBy: 'WK-another' }],
-    ['not started', { ...startedRequest, status: 'requested' }],
     ['failed', { ...startedRequest, status: 'failed' }],
-  ])('does not accept a reservation for a take over %s', async (_, request) => {
+    ['invalid timestamp', { ...startedRequest, requestedAt: 'not-a-timestamp' }],
+  ])('does not accept a reservation for a %s takeover request', async (_, request) => {
     await acceptSelfInitiatedTakeover(callReservation(request));
 
     expect(mockInvokeAction).not.toHaveBeenCalled();
   });
 
+  it('accepts a request when the server clock is ahead', async () => {
+    await acceptSelfInitiatedTakeover(
+      callReservation({ ...startedRequest, requestedAt: new Date(NOW + 60000).toISOString() }),
+    );
+    expect(mockInvokeAction).toHaveBeenCalledWith('AcceptTask', { sid: 'WR-supervisor' });
+  });
+
+  it.each([
+    ['missing after a refresh', undefined],
+    ['expired', { status: 'pending', clientRequestedAt: NOW - CALL_TAKEOVER_REQUEST_TTL_MS - 1 }],
+    ['future local timestamp', { status: 'pending', clientRequestedAt: NOW + 1 }],
+    ['failed', { status: 'failed', clientRequestedAt: NOW }],
+    [
+      'previous request',
+      { status: 'pending', clientRequestedAt: NOW, requestedAtBeforeTakeover: startedRequest.requestedAt },
+    ],
+  ])('does not accept when local takeover state is %s', async (_, takeover) => {
+    mockTakeover = takeover;
+    await acceptSelfInitiatedTakeover(callReservation(startedRequest));
+    expect(mockInvokeAction).not.toHaveBeenCalled();
+  });
+
+  it('accepts after the local request has completed', async () => {
+    mockTakeover = { status: 'completed', clientRequestedAt: NOW };
+    await acceptSelfInitiatedTakeover(callReservation(startedRequest));
+    expect(mockInvokeAction).toHaveBeenCalledWith('AcceptTask', { sid: 'WR-supervisor' });
+  });
   it('does not accept the original counselor reservation', async () => {
     await acceptSelfInitiatedTakeover(callReservation(startedRequest, 'WR-counselor'));
+
+    expect(mockInvokeAction).not.toHaveBeenCalled();
+  });
+
+  it('does not accept a reservation without a takeover request', async () => {
+    await acceptSelfInitiatedTakeover(callReservation(undefined));
 
     expect(mockInvokeAction).not.toHaveBeenCalled();
   });

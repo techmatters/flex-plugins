@@ -34,15 +34,15 @@ export const isColdTransfer = (task: ITask) =>
 
 export const isTransferring = (task: ITask) => {
   const { transferMeta } = task.attributes;
-  /*
-   * Cold transfers are always in an 'accepted' state so we cannot use this to establish if it's still in progress
-   * Checking if a cold transfer is not under our control suffices for current use cases, but it's tech debt
-   * We should use the tranferStatus in both warm & cold transfers to simplify our state logic
-   */
-  return Boolean(
-    transferMeta &&
-      (transferMeta.transferStatus === transferStatuses.transferring ||
-        (isColdTransfer(task) && !hasTaskControl(task))),
+  return (
+    Boolean(transferMeta?.transferStatus === transferStatuses.transferring) &&
+    // Sometimes task attributes are left in a stale state in the supervisor view
+    !(
+      TaskHelper.isCallTask(task) &&
+      !isOriginalReservation(task) &&
+      TaskHelper.isTaskAccepted(task) &&
+      transferMeta.mode === transferModes.cold
+    )
   );
 };
 
@@ -53,7 +53,11 @@ export const shouldShowTransferButton = (task: ITask) =>
   (!isTransferring(task) || hasTaskControl(task));
 
 export const shouldShowTransferControls = (task: ITask) =>
-  !isOriginalReservation(task) && isTransferring(task) && !hasTaskControl(task) && TaskHelper.isTaskAccepted(task);
+  isWarmTransfer(task) &&
+  !isOriginalReservation(task) &&
+  isTransferring(task) &&
+  !hasTaskControl(task) &&
+  TaskHelper.isTaskAccepted(task);
 
 /**
  * Indicates if the current counselor has sole control over the task. Used to know if counselor should send form to hrm backend and prevent the form from being edited
@@ -142,7 +146,7 @@ export const setTransferMeta = async (
       originalCounselorName: counselorName,
       originalConversationSid: task.attributes.conversationSid || task.attributes.channelSid, // save the original conversation sid, so we can cleanup the listeners if transferred succesfully
       sidWithTaskControl: mode === transferModes.warm ? '' : 'WR00000000000000000000000000000000', // if cold, set control to dummy value so Task Janitor completes this one
-      transferStatus: mode === transferModes.warm ? transferStatuses.transferring : transferStatuses.accepted,
+      transferStatus: transferStatuses.transferring,
       mode,
       targetType,
     },
@@ -190,11 +194,20 @@ export const canTransferConference = (task: ITask) => {
   }
 
   const isLiveCall = TaskHelper.isLiveCall(task);
+
   const taskFromRedux = (Manager.getInstance().store.getState() as RootState)['plugin-hrm-form'].conferencing.tasks[
     task.taskSid
   ];
 
   const isLoading = taskFromRedux ? isCallStatusLoading(taskFromRedux.callStatus) : false;
-
-  return isLiveCall && !isLoading && task.conference && task.conference.liveParticipantCount < 3;
+  console.debug(
+    `canTransferConference for task ${
+      task.taskSid
+    } inputs: isLiveCall: ${isLiveCall}, !isLoading: ${!isLoading}, conference:`,
+    task.conference,
+  );
+  if (!(isLiveCall && !isLoading && task.conference?.liveParticipantCount < 3)) {
+    console.warn(`Cannot transfer task ${task.taskSid}`);
+  }
+  return isLiveCall && !isLoading && task.conference?.liveParticipantCount < 3;
 };

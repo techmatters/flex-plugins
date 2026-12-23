@@ -9,10 +9,10 @@
     "SearchResults-CounselorName": "VAS Name:",
     "CaseHeader-CopyChildInfo": "Copy Victim Information into Current Contact",
     "CaseHeader-Counsellor": "VAS",
-    "SharedStateLoadFormError": "The information stored in the form by previous vas couldn't be retrieved. Starting current task with clear contact form.",
-    "TabbedForms-AddChildInfoTab": "Victim",
+    "SharedStateLoadFormError": "The information stored in the form by previous VAS couldn't be retrieved. Starting current task with clear contact form.",
+    "TabbedForms-AddChildInfoTab": "Victim Call",
     "TabbedForms-ReportsChildLink": "Create link for victim",
-    "TabbedForms-ReportsCounselorReport": "Report as vas",
+    "TabbedForms-ReportsCounselorReport": "Report as VAS",
     "Case-CaseDetailsChildName": "Victim Name",
     "Case-CaseDetailsOwner": "VAS",
     "CSAMCLC-ActionHeaderAdded": "Added {{date}} at {{time}} &nbsp;&nbsp; VAS: {{counsellor}}",
@@ -23,7 +23,7 @@
     "CaseList-THChildName": "Victim",
     "CaseList-THCounselor": "VAS",
     "CaseList-Filters-Counselor": "VAS",
-    "CaseList-Filters-SearchForCounselor": "Search for vas by name",
+    "CaseList-Filters-SearchForCounselor": "Search for VAS by name",
     "CallerForm-RelationshipToChild": "Relationship to Victim",
     "CallerSection-RelationshipToChild": "Relationship to Victim",
     "ContactDetails-GeneralDetails-Counselor": "VAS",
@@ -44,8 +44,7 @@
     "Conference-Wrapping-HangupBy/Agent": "Call Ended by VAS",
     "Conference-Wrapping-HangupBy/Consult": "Call Ended by Consulting VAS",
     "TabbedForms-AddCallerInfoTab": "Dispatch Details",
-    "TabbedForms-AddCaseInfoTab": "Summary",
-    "TabbedForms-AddChildInfoTa": "Victim Call"
+    "TabbedForms-AddCaseInfoTab": "Summary"
   },
   "es": {}
 }
