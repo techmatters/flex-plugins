@@ -29,8 +29,8 @@ import { EventFields } from '../taskrouter';
 import { patchTaskAttributes } from '../task/patchTaskAttributes';
 import { TakeoverRequest } from './callTakeover';
 
-const isSameRequest = (a: TakeoverRequest | undefined, b: TakeoverRequest) =>
-  a?.requestedBy === b.requestedBy && a?.requestedAt === b.requestedAt;
+const isSameRequest = (a: TakeoverRequest | undefined, b: TakeoverRequest | undefined) =>
+  Boolean(a && b && a.requestedBy === b.requestedBy && a.requestedAt === b.requestedAt);
 
 /**
  * Once the supervisor's reservation for a started call take over resolves, the request is cleared (accepted)
@@ -43,35 +43,62 @@ const callTakeoverHandler: TaskRouterEventHandler = async (
 ) => {
   const {
     EventType: eventType,
+    TaskAttributes: taskAttributesString,
     TaskChannelUniqueName: taskChannelUniqueName,
     TaskSid: taskSid,
-    TaskAttributes: taskAttributesString,
     WorkerSid: workerSid,
   } = event;
   if (taskChannelUniqueName !== 'voice') return;
-
-  const request: TakeoverRequest | undefined =
-    JSON.parse(taskAttributesString).takeoverRequest;
-  if (request?.status !== 'started' || request.requestedBy !== workerSid) return;
-
-  console.info(
-    `CallTakeoverListener: ${eventType} for take over of task ${taskSid} by ${workerSid}, account ${accountSid}`,
-  );
+  const logPrefix = `[CallTakeover function:CallTakeoverListener ${accountSid}/${taskSid} worker: ${workerSid}, event: ${eventType}]`;
+  const attributesFromRequest = JSON.parse(taskAttributesString);
+  const eventTakeoverRequest: TakeoverRequest = attributesFromRequest.takeoverRequest;
+  console.debug(`${logPrefix} Started.`);
   const result = await patchTaskAttributes(accountSid, taskSid, attributes => {
+    const currentTakeoverRequest: TakeoverRequest | undefined =
+      attributes.takeoverRequest;
+    if (
+      currentTakeoverRequest?.status !== 'started' ||
+      currentTakeoverRequest.requestedBy !== workerSid
+    ) {
+      console.debug(
+        `${logPrefix} Takeover request not eligible for handling:`,
+        currentTakeoverRequest,
+      );
+      return null;
+    }
     // Leave a newer request alone
-    if (!isSameRequest(attributes.takeoverRequest, request)) return attributes;
+    if (!isSameRequest(currentTakeoverRequest, eventTakeoverRequest)) {
+      console.info(
+        `${logPrefix} A different takeover request is in progress to the one associated with this event, doing nothing.`,
+        currentTakeoverRequest,
+        eventTakeoverRequest,
+      );
+      return null;
+    }
     if (eventType === RESERVATION_ACCEPTED) {
+      console.info(
+        `${logPrefix} Takeover completed, removing request from task attributes.`,
+        attributesFromRequest,
+      );
       const { takeoverRequest, ...rest } = attributes;
       return rest;
     }
+    console.info(
+      `${logPrefix} Associated reservation fired ${eventType} event, failing takeover.`,
+      attributesFromRequest,
+      'updated to',
+      { ...currentTakeoverRequest, status: 'failed', reason: eventType },
+    );
     return {
       ...attributes,
-      takeoverRequest: { ...request, status: 'failed', reason: eventType },
+      takeoverRequest: { ...currentTakeoverRequest, status: 'failed', reason: eventType },
     };
   });
   if (isErr(result)) {
     console.error(
-      `CallTakeoverListener: failed to update take over request on task ${taskSid}: ${result.message}`,
+      `${logPrefix}: failed to update take over request`,
+      attributesFromRequest,
+      result,
     );
   }
 };

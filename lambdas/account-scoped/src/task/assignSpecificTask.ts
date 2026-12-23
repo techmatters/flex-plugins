@@ -232,6 +232,9 @@ export const withAvailableWorkerForTask = async <T>(
     if (isErr(restoreResult)) {
       throw new Error(
         `Unable to restore worker ${workerSid} to previous activity ${previousActivitySid}: ${restoreResult.message}`,
+        {
+          cause: restoreResult.error.errorInstance,
+        },
       );
     }
   }

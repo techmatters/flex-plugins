@@ -230,8 +230,10 @@ describe('transferStartHandler', () => {
     jest.clearAllMocks();
     mockPatchTaskAttributes.mockImplementation(async (_accountSid, _taskSid, update) => {
       const updatedAttributes = update(currentTaskAttributes);
-      currentTaskAttributes = updatedAttributes;
-      await mockUpdateTask({ attributes: JSON.stringify(updatedAttributes) });
+      if (updatedAttributes) {
+        currentTaskAttributes = updatedAttributes;
+        await mockUpdateTask({ attributes: JSON.stringify(updatedAttributes) });
+      }
       return { type: 'ok', data: undefined } as any;
     });
     setUpMockClient(ORIGINAL_TASK_ATTRIBUTES);
@@ -282,7 +284,7 @@ describe('transferStartHandler', () => {
       originalCounselorName: 'Original Counselor',
       originalConversationSid: CHANNEL_SID,
       sidWithTaskControl: DUMMY_RESERVATION_SID,
-      transferStatus: 'accepted',
+      transferStatus: 'transferring',
       mode: 'COLD',
       targetType: 'worker',
     };
@@ -473,7 +475,7 @@ describe('transferStartHandler', () => {
       initiatingWorkerSid: ORIGINAL_WORKER_SID,
       originalReservation: ORIGINAL_RESERVATION_SID,
       sidWithTaskControl: DUMMY_RESERVATION_SID,
-      transferStatus: 'accepted',
+      transferStatus: 'transferring',
     });
     const createdAttributes =
       mockCreateInvite.mock.calls[0][0].routing.properties.attributes;

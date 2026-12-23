@@ -142,7 +142,7 @@ beforeEach(() => {
   mockGetTwilioClient.mockResolvedValue(mockClient as twilio.Twilio);
   mockGetWorkspaceSid.mockResolvedValue(TEST_WORKSPACE_SID);
   mockPatchTaskAttributes.mockImplementation(async (_accountSid, _taskSid, update) => {
-    currentAttributes = update(currentAttributes);
+    currentAttributes = update(currentAttributes) ?? currentAttributes;
     return newOk(undefined) as any;
   });
   mockWithAvailableWorkerForTask.mockImplementation(
@@ -160,11 +160,20 @@ describe('requestCallTakeoverHandler', () => {
       newRequest({ taskSid: TASK_SID }, SUPERVISOR_SID, ['supervisor']),
       TEST_ACCOUNT_SID,
     );
+  const POLL_INTERVAL_MS = 1000;
+  const flushPromises = () =>
+    new Promise(resolve => jest.requireActual('timers').setImmediate(resolve));
+  const advanceTimers = async (ms: number): Promise<void> => {
+    await flushPromises();
+    if (ms <= 0) return;
+    jest.advanceTimersByTime(Math.min(ms, POLL_INTERVAL_MS));
+    await advanceTimers(ms - POLL_INTERVAL_MS);
+  };
 
   test('records a takeover request against the accepted reservation', async () => {
-    const result = await requestTakeover();
+    const result = requestTakeover();
+    await advanceTimers(0);
 
-    expect(isOk(result)).toBe(true);
     expect(mockPatchTaskAttributes).toHaveBeenCalledWith(
       TEST_ACCOUNT_SID,
       TASK_SID,
@@ -172,6 +181,14 @@ describe('requestCallTakeoverHandler', () => {
       { requireEtag: true },
     );
     expect(currentAttributes.takeoverRequest).toStrictEqual(pendingRequest());
+
+    reservations.push({
+      sid: 'WRsupervisor',
+      reservationStatus: 'accepted',
+      workerSid: SUPERVISOR_SID,
+    });
+    await advanceTimers(POLL_INTERVAL_MS);
+    expect(isOk(await result)).toBe(true);
   });
 
   test('missing taskSid - returns 400', async () => {
@@ -198,9 +215,19 @@ describe('requestCallTakeoverHandler', () => {
     expectHttpError(await requestTakeover(), 400);
   });
 
-  test('supervisor online - records the request without changing their availability', async () => {
-    expect(isOk(await requestTakeover())).toBe(true);
+  test('supervisor online - waits for acceptance without changing their availability', async () => {
+    const result = requestTakeover();
+    await advanceTimers(0);
+
     expect(mockWithAvailableWorkerForTask).not.toHaveBeenCalled();
+
+    reservations.push({
+      sid: 'WRsupervisor',
+      reservationStatus: 'accepted',
+      workerSid: SUPERVISOR_SID,
+    });
+    await advanceTimers(POLL_INTERVAL_MS);
+    expect(isOk(await result)).toBe(true);
   });
 
   test('supervisor made available for another take over - returns 409', async () => {
@@ -212,19 +239,6 @@ describe('requestCallTakeoverHandler', () => {
   });
 
   describe('supervisor offline', () => {
-    const POLL_INTERVAL_MS = 1000;
-
-    const flushPromises = () =>
-      new Promise(resolve => jest.requireActual('timers').setImmediate(resolve));
-
-    // Advances one poll interval at a time, letting each poll's API calls resolve before the next timer fires
-    const advanceTimers = async (ms: number): Promise<void> => {
-      await flushPromises();
-      if (ms <= 0) return;
-      jest.advanceTimersByTime(Math.min(ms, POLL_INTERVAL_MS));
-      await advanceTimers(ms - POLL_INTERVAL_MS);
-    };
-
     const trackSettled = (promise: Promise<unknown>) => {
       const tracker = { settled: false };
       promise.finally(() => {
@@ -270,7 +284,7 @@ describe('requestCallTakeoverHandler', () => {
       currentAttributes.takeoverRequest.status = 'failed';
       await advanceTimers(POLL_INTERVAL_MS);
 
-      expect(isOk(await result)).toBe(true);
+      expectHttpError(await result, 409);
     });
 
     test('stops waiting when the request expires', async () => {
@@ -281,7 +295,7 @@ describe('requestCallTakeoverHandler', () => {
 
       await advanceTimers(2 * POLL_INTERVAL_MS);
 
-      expect(isOk(await result)).toBe(true);
+      expectHttpError(await result, 409);
     });
 
     test('request not recorded - returns the error without waiting', async () => {
@@ -321,8 +335,13 @@ describe('requestCallTakeoverHandler', () => {
     currentAttributes = {
       transferMeta: { transferStatus: 'accepted', originalReservation: 'WRearlier' },
     };
-    expect(isOk(await requestTakeover())).toBe(true);
+    const result = requestTakeover();
+    await advanceTimers(0);
+
     expect(currentAttributes.takeoverRequest.status).toBe('requested');
+    currentAttributes.takeoverRequest.status = 'failed';
+    await advanceTimers(POLL_INTERVAL_MS);
+    expectHttpError(await result, 409);
   });
 
   test('fresh pending request - returns 409', async () => {
@@ -342,8 +361,13 @@ describe('requestCallTakeoverHandler', () => {
         requestedAt: new Date(NOW.getTime() - TAKEOVER_REQUEST_TTL_MS - 1).toISOString(),
       }),
     };
-    expect(isOk(await requestTakeover())).toBe(true);
+    const result = requestTakeover();
+    await advanceTimers(0);
+
     expect(currentAttributes.takeoverRequest).toStrictEqual(pendingRequest());
+    currentAttributes.takeoverRequest.status = 'failed';
+    await advanceTimers(POLL_INTERVAL_MS);
+    expectHttpError(await result, 409);
   });
 
   test('expired or failed request - replaced with a new one', async () => {
@@ -353,12 +377,26 @@ describe('requestCallTakeoverHandler', () => {
         requestedAt: new Date(NOW.getTime() - TAKEOVER_REQUEST_TTL_MS - 1).toISOString(),
       }),
     };
-    expect(isOk(await requestTakeover())).toBe(true);
+    let result = requestTakeover();
+    await advanceTimers(0);
+
     expect(currentAttributes.takeoverRequest).toStrictEqual(pendingRequest());
+    currentAttributes.takeoverRequest.status = 'failed';
+    await advanceTimers(POLL_INTERVAL_MS);
+    expectHttpError(await result, 409);
 
     currentAttributes = { takeoverRequest: pendingRequest({ status: 'failed' }) };
-    expect(isOk(await requestTakeover())).toBe(true);
-    expect(currentAttributes.takeoverRequest).toStrictEqual(pendingRequest());
+    result = requestTakeover();
+    await advanceTimers(0);
+
+    expect(currentAttributes.takeoverRequest).toStrictEqual(
+      pendingRequest({
+        requestedAt: new Date(NOW.getTime() + POLL_INTERVAL_MS).toISOString(),
+      }),
+    );
+    currentAttributes.takeoverRequest.status = 'failed';
+    await advanceTimers(POLL_INTERVAL_MS);
+    expectHttpError(await result, 409);
   });
 
   test('patch fails - returns 500', async () => {
@@ -381,11 +419,21 @@ describe('updateCallTakeoverStatusHandler', () => {
   });
 
   test('counselor claims a pending request', async () => {
-    expect(isOk(await updateStatus({ status: 'started' }))).toBe(true);
+    expect(
+      isOk(await updateStatus({ status: 'started', requestedAt: NOW.toISOString() })),
+    ).toBe(true);
     expect(currentAttributes).toStrictEqual({
       other: 'kept',
       takeoverRequest: pendingRequest({ status: 'started' }),
     });
+  });
+
+  test('does not claim a newer request using a stale event', async () => {
+    expectHttpError(
+      await updateStatus({ status: 'started', requestedAt: '2020-01-01T00:00:00Z' }),
+      409,
+    );
+    expect(currentAttributes.takeoverRequest.status).toBe('requested');
   });
 
   test('second claim (e.g. another Flex tab) - returns 409', async () => {

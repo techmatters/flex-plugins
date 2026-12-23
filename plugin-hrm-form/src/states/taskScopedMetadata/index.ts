@@ -31,7 +31,8 @@ type QueueGreetingsMetadata = {
 
 // A supervisor taking over the task from the counselor assigned it
 type TakeoverMetadata = {
-  status: 'pending' | 'failed';
+  status: 'pending' | 'completed' | 'failed';
+  clientRequestedAt?: number;
   // An earlier, failed call take over request may still be on the task until ours replaces it
   requestedAtBeforeTakeover?: string;
   error?: string;
@@ -108,6 +109,7 @@ export const newStartTakeoverAsyncAction = createAsyncAction(
   },
   (task: ITask) => ({
     taskSid: task.taskSid,
+    clientRequestedAt: Date.now(),
     requestedAtBeforeTakeover: task.attributes?.takeoverRequest?.requestedAt as string | undefined,
   }),
 );
@@ -155,14 +157,27 @@ const setTakeover = (
 });
 
 const takeoverReducer = createReducer(initialState, handleAction => [
-  handleAction(newStartTakeoverAsyncAction.pending, (state, { meta: { taskSid, requestedAtBeforeTakeover } }: any) =>
-    setTakeover(state, taskSid, { status: 'pending', requestedAtBeforeTakeover }),
+  handleAction(
+    newStartTakeoverAsyncAction.pending,
+    (state, { meta: { taskSid, clientRequestedAt, requestedAtBeforeTakeover } }: any) =>
+      setTakeover(state, taskSid, { status: 'pending', clientRequestedAt, requestedAtBeforeTakeover }),
   ),
-  handleAction(newStartTakeoverAsyncAction.rejected, (state, { payload, meta: { taskSid } }: any) =>
-    setTakeover(state, taskSid, { status: 'failed', error: (payload as Error)?.message }),
+  handleAction(newStartTakeoverAsyncAction.rejected, (state, { payload, meta: { taskSid, clientRequestedAt } }: any) =>
+    state[taskSid]?.takeover?.clientRequestedAt === clientRequestedAt
+      ? setTakeover(state, taskSid, {
+          ...state[taskSid].takeover,
+          status: 'failed',
+          error: (payload as Error)?.message,
+        })
+      : state,
+  ),
+  handleAction(newStartTakeoverAsyncAction.fulfilled, (state, { meta: { taskSid, clientRequestedAt } }: any) =>
+    state[taskSid]?.takeover?.clientRequestedAt === clientRequestedAt && state[taskSid]?.takeover?.status !== 'failed'
+      ? setTakeover(state, taskSid, { ...state[taskSid].takeover, status: 'completed' })
+      : state,
   ),
   handleAction(newFailCallTakeoverAsyncAction.fulfilled, (state, { meta: { taskSid, reason } }: any) =>
-    setTakeover(state, taskSid, { status: 'failed', error: reason }),
+    setTakeover(state, taskSid, { ...state[taskSid]?.takeover, status: 'failed', error: reason }),
   ),
 ]);
 
@@ -193,7 +208,8 @@ export const reduce = (state = initialState, action: TaskScopedMetadataAction): 
       };
     }
     case CLEAR_TAKEOVER: {
-      return setTakeover(state, action.taskId, undefined);
+      const takeover = state[action.taskId]?.takeover;
+      return takeover ? setTakeover(state, action.taskId, { ...takeover, status: 'completed' }) : state;
     }
     case REMOVE_CONTACT_STATE: {
       return omit(state, action.taskId);

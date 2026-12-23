@@ -42,6 +42,7 @@ export type EventFields = {
   TaskCanceledReason: string;
   TaskCompletedReason: string;
   TaskQueueSid: TaskQueueSID;
+  ReservationSid?: string;
   // TaskChannel
   TaskChannelSid: string;
   TaskChannelName: string;

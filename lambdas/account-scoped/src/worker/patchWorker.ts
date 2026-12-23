@@ -222,6 +222,10 @@ export const patchWorker = async (
           errorInstance: restError,
         });
       default:
+        console.error(
+          `[${accountSid}/${workerSid}] patchWorker: error updating worker (${workerSid})`,
+          error,
+        );
         return newErrorResult({
           accountSid,
           workerSid,

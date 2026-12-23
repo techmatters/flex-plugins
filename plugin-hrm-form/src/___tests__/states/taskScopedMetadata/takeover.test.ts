@@ -81,24 +81,50 @@ beforeEach(() => {
 });
 
 describe('newStartTakeoverAsyncAction', () => {
-  test('call task - stops monitoring, requests the take over and leaves it pending', async () => {
+  test('call task - stays pending until the take over request completes', async () => {
     mockIsCallTask.mockReturnValue(true);
+    let finishRequest!: () => void;
+    let notifyRequestStarted!: () => void;
+    const requestStarted = new Promise<void>(resolve => {
+      notifyRequestStarted = resolve;
+    });
+    mockRequestCallTakeover.mockImplementation(() => {
+      notifyRequestStarted();
+      return new Promise<void>(resolve => {
+        finishRequest = resolve;
+      });
+    });
     const store = testStore();
-    await dispatchAndSettle(store, newStartTakeoverAsyncAction(task, SUPERVISOR_SID));
+    const dispatched = dispatchAndSettle(store, newStartTakeoverAsyncAction(task, SUPERVISOR_SID));
 
+    expect(store.getState()[TASK_SID].takeover).toStrictEqual({
+      status: 'pending',
+      clientRequestedAt: expect.any(Number),
+      requestedAtBeforeTakeover: EARLIER_REQUESTED_AT,
+    });
+    await requestStarted;
     expect(mockStopMonitoringCall).toHaveBeenCalled();
     expect(mockRequestCallTakeover).toHaveBeenCalledWith({ taskSid: TASK_SID });
     expect(mockInvokeAction).not.toHaveBeenCalled();
+    finishRequest();
+    await dispatched;
     expect(store.getState()[TASK_SID].takeover).toStrictEqual({
-      status: 'pending',
+      status: 'completed',
+      clientRequestedAt: expect.any(Number),
       requestedAtBeforeTakeover: EARLIER_REQUESTED_AT,
     });
   });
 
   test('chat task - cold transfers the task to the supervisor', async () => {
     mockIsCallTask.mockReturnValue(false);
+    let finishTransfer!: () => void;
+    mockInvokeAction.mockReturnValue(
+      new Promise<void>(resolve => {
+        finishTransfer = resolve;
+      }),
+    );
     const store = testStore();
-    await dispatchAndSettle(store, newStartTakeoverAsyncAction(task, SUPERVISOR_SID));
+    const dispatched = dispatchAndSettle(store, newStartTakeoverAsyncAction(task, SUPERVISOR_SID));
 
     expect(mockInvokeAction).toHaveBeenCalledWith('TransferTask', {
       task,
@@ -107,6 +133,9 @@ describe('newStartTakeoverAsyncAction', () => {
     });
     expect(mockRequestCallTakeover).not.toHaveBeenCalled();
     expect(store.getState()[TASK_SID].takeover.status).toBe('pending');
+    finishTransfer();
+    await dispatched;
+    expect(store.getState()[TASK_SID].takeover.status).toBe('completed');
   });
 
   test('call take over request rejected - failed with the error, and notifies the supervisor', async () => {
@@ -117,9 +146,28 @@ describe('newStartTakeoverAsyncAction', () => {
 
     expect(store.getState()[TASK_SID].takeover).toStrictEqual({
       status: 'failed',
+      clientRequestedAt: expect.any(Number),
+      requestedAtBeforeTakeover: EARLIER_REQUESTED_AT,
       error: 'A take over is already active for this task',
     });
     expect(mockShowNotificationSingle).toHaveBeenCalledWith(TAKEOVER_FAILED_NOTIFICATION_ID);
+  });
+
+  test('a late successful response does not overwrite a reported failure', async () => {
+    mockIsCallTask.mockReturnValue(true);
+    let finishRequest!: () => void;
+    mockRequestCallTakeover.mockReturnValue(
+      new Promise<void>(resolve => {
+        finishRequest = resolve;
+      }),
+    );
+    const store = testStore();
+    const dispatched = dispatchAndSettle(store, newStartTakeoverAsyncAction(task, SUPERVISOR_SID));
+    await Promise.resolve();
+    await dispatchAndSettle(store, newFailCallTakeoverAsyncAction(TASK_SID, 'failed', false));
+    finishRequest();
+    await dispatched;
+    expect(store.getState()[TASK_SID].takeover.status).toBe('failed');
   });
 
   test('chat transfer rejected - failed, without the call take over notification', async () => {
@@ -168,9 +216,9 @@ describe('newFailCallTakeoverAsyncAction', () => {
 describe('take over reducer', () => {
   const pendingState = { [TASK_SID]: { queueGreetings: { dismissedPopup: true }, takeover: { status: 'pending' } } };
 
-  test('CLEAR_TAKEOVER - removes the take over and keeps other task metadata', () => {
+  test('CLEAR_TAKEOVER - completes the take over and keeps other task metadata', () => {
     expect(reduce(pendingState as any, newClearTakeoverAction(TASK_SID))).toStrictEqual({
-      [TASK_SID]: { queueGreetings: { dismissedPopup: true }, takeover: undefined },
+      [TASK_SID]: { queueGreetings: { dismissedPopup: true }, takeover: { status: 'completed' } },
     });
   });
 

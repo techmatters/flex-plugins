@@ -145,6 +145,8 @@ export const requestCallTakeoverHandler: FlexValidatedHandler = async (
   accountSid,
 ) => {
   const { taskSid } = body as { taskSid?: TaskSID };
+
+  const logPrefix = `[CallTakeover function:requestCallTakeoverHandler ${accountSid}/${taskSid}']:`;
   if (!taskSid) {
     return newMissingParameterResult('taskSid');
   }
@@ -158,6 +160,11 @@ export const requestCallTakeoverHandler: FlexValidatedHandler = async (
     workspace.tasks.get(taskSid).fetch(),
     workspace.tasks.get(taskSid).reservations.list(),
   ]);
+
+  console.debug(
+    `${logPrefix} Found task and ${reservations.length} reservations`,
+    reservations,
+  );
 
   if (task.taskChannelUniqueName !== 'voice') {
     return newHttpErrorResult(`Task ${taskSid} is not a call task`, 400);
@@ -192,9 +199,11 @@ export const requestCallTakeoverHandler: FlexValidatedHandler = async (
   const recordRequest = () =>
     patchTakeoverRequest(accountSid, taskSid, attributes => {
       if (isTransferInProgress(attributes, acceptedReservation.sid)) {
+        console.warn(`${logPrefix} A transfer is already active for this task`);
         throw new CallTakeoverError('A transfer is already active for this task', 409);
       }
       if (isTakeoverRequestInProgress(attributes.takeoverRequest, Date.now())) {
+        console.warn(`${logPrefix} A take over is already active for this task`);
         throw new CallTakeoverError('A take over is already active for this task', 409);
       }
       return {
@@ -206,46 +215,65 @@ export const requestCallTakeoverHandler: FlexValidatedHandler = async (
       };
     });
 
+  const requestAndAwaitOutcome = async () => {
+    const recordResult = await recordRequest();
+    if (isErr(recordResult)) return recordResult;
+    const outcome = await waitForCallTakeoverOutcome(
+      workspace.tasks.get(taskSid),
+      supervisorSid,
+    );
+    console.info(
+      `${logPrefix} Call take over by ${supervisorValidation.data.type === 'worker' && supervisorValidation.data.worker.available ? 'available' : 'offline'} supervisor ${supervisorSid} ended: ${outcome}`,
+    );
+    return outcome === 'accepted'
+      ? recordResult
+      : newHttpErrorResult(`Call take over ${outcome}`, 409);
+  };
+
   if (supervisorValidation.data.type === 'worker') {
     // A supervisor made available for another take over looks online, but taking this shortcut would
     // let that take over's cleanup set them back offline and reject this one's reservation
     if (isWaitingForTask(JSON.parse(supervisorValidation.data.worker.attributes))) {
-      return newHttpErrorResult('Worker is already waiting for a specific task', 409);
+      console.warn(
+        `${logPrefix} Worker ${supervisorValidation.data.worker.sid} is already waiting for a specific task`,
+      );
+      return newHttpErrorResult(
+        `Worker ${supervisorValidation.data.worker.sid} is already waiting for a specific task`,
+        409,
+      );
     }
-    if (supervisorValidation.data.worker.available) {
-      return recordRequest();
+    try {
+      if (supervisorValidation.data.worker.available) {
+        // If the worker is already available don't try to effect a status change but still await the outcome
+        return await requestAndAwaitOutcome();
+      }
+      // The counselor's client transfers the call asynchronously, so keep the offline supervisor
+      // available (and only routable this task) until the takeover has been accepted, failed or expired
+      return await withAvailableWorkerForTask(
+        accountSid,
+        { sid: supervisorSid },
+        { reason: 'takeover', taskSid, originalTaskSid: taskSid },
+        requestAndAwaitOutcome,
+      );
+    } catch (err) {
+      return newHttpErrorResult(err as Error, 500);
     }
   }
 
-  // The counselor's client transfers the call asynchronously, so keep the offline supervisor
-  // available (and only routable this task) until the take over has been accepted, failed or expired
-  try {
-    return await withAvailableWorkerForTask(
-      accountSid,
-      { sid: supervisorSid },
-      { reason: 'takeover', taskSid, originalTaskSid: taskSid },
-      async () => {
-        const recordResult = await recordRequest();
-        if (isErr(recordResult)) return recordResult;
-        const outcome = await waitForCallTakeoverOutcome(
-          workspace.tasks.get(taskSid),
-          supervisorSid,
-        );
-        console.info(
-          `Call take over of task ${taskSid} by offline supervisor ${supervisorSid} ended: ${outcome}`,
-        );
-        return recordResult;
-      },
-    );
-  } catch (err) {
-    return newHttpErrorResult(err as Error, 500);
-  }
+  console.info(
+    `${logPrefix} Unsupported transfer type for call takeovers: ${supervisorValidation.data.type}`,
+  );
+  return newHttpErrorResult(
+    `Unsupported transfer type for call takeovers: ${supervisorValidation.data.type}`,
+    400,
+  );
 };
 
 type UpdateStatusBody = {
   taskSid?: TaskSID;
   status?: Exclude<TakeoverRequestStatus, 'requested'>;
   reason?: string;
+  requestedAt?: string;
 };
 
 /**
@@ -257,38 +285,53 @@ export const updateCallTakeoverStatusHandler: FlexValidatedHandler = async (
   { body, tokenResult },
   accountSid,
 ) => {
-  const { taskSid, status, reason } = body as UpdateStatusBody;
+  const { taskSid, status, reason, requestedAt } = body as UpdateStatusBody;
+  const logPrefix = `[CallTakeover function:updateCallTakeoverStatusHandler ${accountSid}/${taskSid} target status: ${status}, reason '${reason}']:`;
   if (!taskSid) {
+    console.warn(`${logPrefix} Missing task sid`);
     return newMissingParameterResult('taskSid');
   }
   if (status !== 'started' && status !== 'failed') {
+    console.warn(`${logPrefix} Invalid take over status`);
     return newHttpErrorResult(`Invalid take over status: ${status}`, 400);
   }
   const callerSid = tokenResult.worker_sid;
-
+  console.debug(`${logPrefix} Valid request, attempting to update status`);
   return patchTakeoverRequest(accountSid, taskSid, attributes => {
     const request: TakeoverRequest | undefined = attributes.takeoverRequest;
     if (!request) {
+      console.warn(`${logPrefix} No take over request`);
       throw new CallTakeoverError(`Task ${taskSid} has no take over request`, 409);
     }
     const isCounselor = callerSid === request.originalCounselor;
     const isRequestingSupervisor = callerSid === request.requestedBy;
     if (!isCounselor && !(status === 'failed' && isRequestingSupervisor)) {
+      console.warn(
+        `${logPrefix} Unauthorized: only the counselor assigned the task can update this take over`,
+        request,
+      );
       throw new CallTakeoverError(
         'Unauthorized: only the counselor assigned the task can update this take over',
         403,
       );
     }
     if (status === 'started') {
+      if (requestedAt && request.requestedAt !== requestedAt) {
+        throw new CallTakeoverError('Take over request has changed', 409);
+      }
       if (request.status !== 'requested') {
+        console.warn(`${logPrefix} Take over already started or failed`, request);
         throw new CallTakeoverError('Take over already started or failed', 409);
       }
       if (isExpired(request, Date.now())) {
+        console.warn(`${logPrefix} Take over request has expired`, request);
         throw new CallTakeoverError('Take over request has expired', 409);
       }
     } else if (request.status === 'failed') {
+      console.warn(`${logPrefix} Take over already failed`, request);
       throw new CallTakeoverError('Take over already failed', 409);
     }
+    console.info(`${logPrefix} Update successful from`, request);
     return { ...request, status, ...(reason ? { reason } : {}) };
   });
 };

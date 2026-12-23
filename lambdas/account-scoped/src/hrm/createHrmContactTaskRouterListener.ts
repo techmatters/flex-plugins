@@ -22,7 +22,6 @@ import { RESERVATION_ACCEPTED } from '../taskrouter/eventTypes';
 import type { EventFields } from '../taskrouter';
 import twilio from 'twilio';
 import { AccountSID, TaskSID, WorkerSID, channelTypes } from '@tech-matters/twilio-types';
-import { getWorkspaceSid } from '@tech-matters/twilio-configuration';
 import {
   patchOnInternalHrmEndpoint,
   postToInternalHrmEndpoint,
@@ -150,12 +149,12 @@ export const handleEvent = async (
   const {
     channelSid,
     isContactlessTask,
-    transferTargetType,
     channelType,
     customChannelType,
     conference,
     direction,
     contactId,
+    transferTargetType,
   } = taskAttributes;
 
   if (isContactlessTask) {
@@ -186,6 +185,7 @@ export const handleEvent = async (
       twilioWorkerId: workerSid as WorkerSID,
       taskId: taskSid as TaskSID,
     });
+
     if (isErr(responseResult)) {
       console.error(
         `Failed to update HRM contact for task ${taskSid}`,
@@ -201,46 +201,15 @@ export const handleEvent = async (
         return;
       }
     } else {
-      await patchTaskAttributes(accountSid, taskSid, attributes => {
-        // This kicks another task updated event off on any flex client waiting to load the contact,
-        return {
-          ...attributes,
-          hrmContactReassignedTo: taskSid,
-        };
-      });
+      await patchTaskAttributes(accountSid, taskSid, currentAttributes => ({
+        ...currentAttributes,
+        hrmContactReassignedTo: { taskSid, workerSid },
+      }));
       return;
     }
   }
 
-  if (transferTargetType) {
-    console.debug(
-      `Task ${taskSid} was created to receive a ${transferTargetType} transfer. The original contact will be used so a new one will not be created.`,
-    );
-
-    const taskContext = client.taskrouter.v1.workspaces
-      .get(await getWorkspaceSid(accountSid))
-      .tasks.get(taskSid);
-    const reservations = await taskContext.reservations.list();
-    const thisWorkersReservation = reservations.find(r => r.workerSid === workerSid);
-    if (thisWorkersReservation) {
-      await taskContext.update({
-        attributes: JSON.stringify({
-          ...taskAttributes,
-          transferMeta: {
-            ...taskAttributes.transferMeta,
-            sidWithTaskControl: thisWorkersReservation.sid,
-          },
-        }),
-      });
-      console.info(
-        `Set sidWithTaskControl to ${thisWorkersReservation.sid} for task ${taskSid}, giving control of it to worker ${workerSid}, who is accepting the transfer.`,
-      );
-    } else
-      console.warn(
-        `Could not find reservation on task ${taskSid} for worker ${workerSid}, even though they are accepting the task. Cannot set sidWithTaskControl to complete transfer.`,
-      );
-    return;
-  }
+  if (!contactId && transferTargetType) return;
 
   console.debug('Creating HRM contact for task', taskSid, 'Hrm Account:', hrmAccountId);
 
