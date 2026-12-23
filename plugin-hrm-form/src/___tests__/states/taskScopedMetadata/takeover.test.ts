@@ -99,7 +99,7 @@ describe('newStartTakeoverAsyncAction', () => {
 
     expect(store.getState()[TASK_SID].takeover).toStrictEqual({
       status: 'pending',
-      requestedAt: expect.any(Number),
+      clientRequestedAt: expect.any(Number),
       requestedAtBeforeTakeover: EARLIER_REQUESTED_AT,
     });
     await requestStarted;
@@ -110,7 +110,7 @@ describe('newStartTakeoverAsyncAction', () => {
     await dispatched;
     expect(store.getState()[TASK_SID].takeover).toStrictEqual({
       status: 'completed',
-      requestedAt: expect.any(Number),
+      clientRequestedAt: expect.any(Number),
       requestedAtBeforeTakeover: EARLIER_REQUESTED_AT,
     });
   });
@@ -146,7 +146,7 @@ describe('newStartTakeoverAsyncAction', () => {
 
     expect(store.getState()[TASK_SID].takeover).toStrictEqual({
       status: 'failed',
-      requestedAt: expect.any(Number),
+      clientRequestedAt: expect.any(Number),
       requestedAtBeforeTakeover: EARLIER_REQUESTED_AT,
       error: 'A take over is already active for this task',
     });

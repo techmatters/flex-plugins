@@ -123,7 +123,7 @@ describe('acceptSelfInitiatedTakeover - call take overs', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockMonitoredTask = null;
-    mockTakeover = { status: 'pending', requestedAt: NOW };
+    mockTakeover = { status: 'pending', clientRequestedAt: NOW };
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
   });
 
@@ -165,12 +165,12 @@ describe('acceptSelfInitiatedTakeover - call take overs', () => {
 
   it.each([
     ['missing after a refresh', undefined],
-    ['expired', { status: 'pending', requestedAt: NOW - CALL_TAKEOVER_REQUEST_TTL_MS - 1 }],
-    ['future local timestamp', { status: 'pending', requestedAt: NOW + 1 }],
-    ['failed', { status: 'failed', requestedAt: NOW }],
+    ['expired', { status: 'pending', clientRequestedAt: NOW - CALL_TAKEOVER_REQUEST_TTL_MS - 1 }],
+    ['future local timestamp', { status: 'pending', clientRequestedAt: NOW + 1 }],
+    ['failed', { status: 'failed', clientRequestedAt: NOW }],
     [
       'previous request',
-      { status: 'pending', requestedAt: NOW, requestedAtBeforeTakeover: startedRequest.requestedAt },
+      { status: 'pending', clientRequestedAt: NOW, requestedAtBeforeTakeover: startedRequest.requestedAt },
     ],
   ])('does not accept when local takeover state is %s', async (_, takeover) => {
     mockTakeover = takeover;
@@ -179,7 +179,7 @@ describe('acceptSelfInitiatedTakeover - call take overs', () => {
   });
 
   it('accepts after the local request has completed', async () => {
-    mockTakeover = { status: 'completed', requestedAt: NOW };
+    mockTakeover = { status: 'completed', clientRequestedAt: NOW };
     await acceptSelfInitiatedTakeover(callReservation(startedRequest));
     expect(mockInvokeAction).toHaveBeenCalledWith('AcceptTask', { sid: 'WR-supervisor' });
   });

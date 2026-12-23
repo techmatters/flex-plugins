@@ -69,7 +69,7 @@ const isOwnCallTakeoverReservation = (reservation: Reservation, workerSid: strin
   const request: CallTakeoverRequest | undefined = reservation.task.attributes?.takeoverRequest;
   const takeover = Manager.getInstance().store.getState()[namespace]?.taskScopedMetadata?.[reservation.task.sid]
     ?.takeover;
-  const requestedAt = takeover?.requestedAt;
+  const clientRequestedAt = takeover?.clientRequestedAt;
   const now = Date.now();
   return Boolean(
     // Takeover state is often stale because of races between updating the takeover request and the reservation being created
@@ -81,10 +81,10 @@ const isOwnCallTakeoverReservation = (reservation: Reservation, workerSid: strin
       Number.isFinite(Date.parse(request.requestedAt)) &&
       request.requestedAt !== takeover?.requestedAtBeforeTakeover &&
       takeover?.status !== 'failed' &&
-      typeof requestedAt === 'number' &&
-      Number.isFinite(requestedAt) &&
-      requestedAt <= now &&
-      now - requestedAt <= CALL_TAKEOVER_REQUEST_TTL_MS,
+      typeof clientRequestedAt === 'number' &&
+      Number.isFinite(clientRequestedAt) &&
+      clientRequestedAt <= now &&
+      now - clientRequestedAt <= CALL_TAKEOVER_REQUEST_TTL_MS,
   );
 };
 
