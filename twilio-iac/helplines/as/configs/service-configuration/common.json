@@ -15,8 +15,7 @@
     "external_recordings_enabled": true,
     "enableExternalRecordings": true,
     "enableConferencing": true,
-    "enableChatTakeovers": true,
-    "enableCallTakeovers": true,
+    "enableTakeovers": true,
     "feature_flags": {
       "enable_active_contact_header": true,
       "enable_client_profiles": true,

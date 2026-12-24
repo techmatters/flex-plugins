@@ -28,7 +28,7 @@ import {
 
 const mockInvokeAction = jest.fn().mockResolvedValue(undefined);
 const mockShowNotificationSingle = jest.fn();
-const mockGetHrmConfig = jest.fn(() => ({ enableChatTakeovers: true, enableCallTakeovers: true }));
+const mockGetHrmConfig = jest.fn(() => ({ enableTakeovers: true }));
 const mockWorkerSid = 'WK-current-worker';
 let mockMonitoredTask: { taskSid: string } | null = null;
 let mockTakeover: Record<string, unknown> | undefined;
@@ -97,8 +97,8 @@ describe('acceptSelfInitiatedTakeover', () => {
     expect(mockShowNotificationSingle).toHaveBeenCalledWith(TAKEOVER_SUCCESS_NOTIFICATION_ID);
   });
 
-  it('shows success when both takeover settings are disabled', async () => {
-    mockGetHrmConfig.mockReturnValueOnce({ enableChatTakeovers: false, enableCallTakeovers: false });
+  it('shows success when takeovers are disabled', async () => {
+    mockGetHrmConfig.mockReturnValueOnce({ enableTakeovers: false });
 
     await acceptSelfInitiatedTakeover(reservation(mockWorkerSid));
 

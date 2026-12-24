@@ -44,7 +44,7 @@ const firstApplicableReason = (disabledReasons: [boolean, string][]) =>
   disabledReasons.find(([applies]) => applies)?.[1];
 
 const TakeOverTaskButton: React.FC<TaskContextProps> = ({ task }) => {
-  const { isSupervisor, workerSid, enableChatTakeovers, enableCallTakeovers } = getHrmConfig();
+  const { isSupervisor, workerSid, enableTakeovers } = getHrmConfig();
   const dispatch = useDispatch();
   const asyncDispatcher = useMemo(() => asyncDispatch(dispatch), [dispatch]);
   const contactState = useSelector((state: RootState) => selectContactByTaskSid(state, task?.taskSid));
@@ -91,7 +91,7 @@ const TakeOverTaskButton: React.FC<TaskContextProps> = ({ task }) => {
     return () => clearTimeout(timeout);
   }, [asyncDispatcher, isCallTakeoverPending, taskSid]);
 
-  if (!task || !workerSid || !contactState || !(isCall ? enableCallTakeovers : enableChatTakeovers)) {
+  if (!task || !workerSid || !contactState || !enableTakeovers) {
     return null;
   }
 
