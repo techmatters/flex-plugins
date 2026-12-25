@@ -24,5 +24,12 @@ locals {
       }
     }
     get_profile_flags_for_identifier_base_url = "https://hrm-staging.tl.techmatters.org/lambda/twilio/account-scoped"
+
+    okta_app = {
+      import_existing        = true
+      include_helpline_group = false
+      # Two spaces in "ECPAT  STG (PH)": that is the group name in Okta
+      tech_matters_groups    = ["Tech Matters - Staff", "Tech Matters - Test Accounts", "UI Test Workers", "ECPAT  STG (PH)"]
+    }
   }
 }

@@ -110,9 +110,11 @@ def get_expected_app(code: str, environment: str) -> dict | None:
     app_name = okta.get('app_name') or helpline
     upper_code = code.upper()
     label = okta_app.get('label') or f'{LABEL_PREFIXES.get(environment, "STG_")}{app_name} ({upper_code})'
-    tech_matters_groups = okta_app.get('tech_matters_groups') or (
-        ['Tech Matters - Production'] if environment == 'production'
-        else ['Tech Matters - Staff', 'Tech Matters - Test Accounts'])
+    # Same defaults as terraform-modules/stages/okta-app/main.tf
+    tech_matters_groups = okta_app.get('tech_matters_groups') or {
+        'production': ['Tech Matters - Production'],
+        'staging': ['Tech Matters - Staff', 'Tech Matters - Test Accounts', 'UI Test Workers'],
+    }.get(environment, ['Tech Matters - Staff', 'Tech Matters - Test Accounts'])
     include_helpline_group = okta_app.get('include_helpline_group') is not False
 
     return {

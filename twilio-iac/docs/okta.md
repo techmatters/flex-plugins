@@ -79,7 +79,8 @@ label in `okta_app.label`, for older apps whose label differs.
 | App | Groups |
 |---|---|
 | production | `<helpline group>` + `Tech Matters - Production` |
-| staging, development | `<helpline group>` + `Tech Matters - Staff` + `Tech Matters - Test Accounts` |
+| staging | `<helpline group>` + `Tech Matters - Staff` + `Tech Matters - Test Accounts` + `UI Test Workers` |
+| development | `<helpline group>` + `Tech Matters - Staff` + `Tech Matters - Test Accounts` |
 
 **Helpline lifecycle.** A new helpline gets its group and **staging** app first, and those are used
 to configure and test everything. The **production** app is configured close to launch. After launch
@@ -116,6 +117,7 @@ read by the Terraform module and by the scripts.
 | `channel.default.capacity` | `user.maxMessageCapacity` | yes |
 | `labels.stringarray` | `user.labels` | optional (`optional_attribute_sets = ["labels"]`) |
 | `team` | `user.labels` | optional (`optional_attribute_sets = ["team"]`) |
+| `waitingForSpecificTask.boolean` | `user.waitingForSpecificTask == null ? false : user.waitingForSpecificTask` | yes (takeovers; always last, after the optional ones). Sends `false` when the profile value is empty, so no user has to be updated |
 
 Helpline-specific attributes (e.g. `location`, `counselorLanguage`) go in
 `okta_app.extra_attribute_statements`. The module rejects names with leading or trailing spaces.
@@ -171,7 +173,7 @@ okta_app = {
   import_existing            = true          # assert the app already exists (existing apps are always adopted)
   label                      = "STG_..."     # optional label override
   include_helpline_group     = true          # false = keep counsellors out of this environment
-  tech_matters_groups        = [...]         # optional override of the Tech Matters groups
+  tech_matters_groups        = [...]         # optional: replaces the default non-helpline groups (any group names)
   attribute_statements_mode  = "legacy"      # or "federated"
   optional_attribute_sets    = ["labels", "team"]
   extra_attribute_statements = [

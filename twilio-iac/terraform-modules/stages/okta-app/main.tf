@@ -36,12 +36,16 @@ locals {
   )
 
   # Standard group assignments (see docs/okta.md):
-  #   production:            <helpline group> + Tech Matters - Production
-  #   staging / development: <helpline group> + Tech Matters - Staff + Tech Matters - Test Accounts
+  #   production:  <helpline group> + Tech Matters - Production
+  #   staging:     <helpline group> + Tech Matters - Staff + Tech Matters - Test Accounts + UI Test Workers
+  #   development: <helpline group> + Tech Matters - Staff + Tech Matters - Test Accounts
   # The helpline group is optional on staging after launch, to keep counsellors out of the wrong environment.
   tech_matters_groups = coalesce(
     var.okta_app.tech_matters_groups,
-    var.environment == "production" ? ["Tech Matters - Production"] : ["Tech Matters - Staff", "Tech Matters - Test Accounts"],
+    lookup({
+      "production" = ["Tech Matters - Production"]
+      "staging"    = ["Tech Matters - Staff", "Tech Matters - Test Accounts", "UI Test Workers"]
+    }, var.environment, ["Tech Matters - Staff", "Tech Matters - Test Accounts"]),
   )
   group_names = concat(var.okta_app.include_helpline_group ? [var.okta.group_name] : [], local.tech_matters_groups)
 
