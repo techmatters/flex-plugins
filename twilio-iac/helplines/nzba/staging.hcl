@@ -57,5 +57,11 @@ locals {
 
     get_profile_flags_for_identifier_base_url = "https://hrm-staging-eu.tl.techmatters.org/lambda/twilio/account-scoped"
 
+    okta_app = {
+      import_existing         = true
+      include_helpline_group  = false
+      optional_attribute_sets = ["labels"]
+      tech_matters_groups     = ["Tech Matters - Staff", "Tech Matters - Test Accounts", "UI Test Workers", "Barnardos - Staging"]
+    }
   }
 }

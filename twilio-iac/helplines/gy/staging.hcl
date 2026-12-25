@@ -60,5 +60,9 @@ locals {
       forward_number                   = "+12055189944"
       recording_url                    = "https://<place_holder>.mp3"
     }
+
+    okta_app = {
+      import_existing = true
+    }
   }
 }

@@ -62,5 +62,13 @@ locals {
       nyz : ["pre_survey"],
       toi : ["pre_survey"]
     }
+
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name      = "ChildLine Zambia (ZM)"
+      app_name        = "Childline/LifeLine"
+      group_rule      = { organizations = ["ChildLine Zambia"] }
+      import_existing = true
+    }
   }
 }

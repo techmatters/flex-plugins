@@ -56,7 +56,7 @@ person's Okta and AWS credentials. Before the first command:
    says the helpline is close to launch.
 7. A development environment (internal dev account) repeats 1 and 3–5 with `development.hcl` /
    `HL_ENV=development` / `--env development`: the app is labelled `DEV_<app_name> (<CODE>)` and gets
-   the staging groups.
+   the staging groups except `UI Test Workers`.
 
 ### Adopt an existing helpline
 

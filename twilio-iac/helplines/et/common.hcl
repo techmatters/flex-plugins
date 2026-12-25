@@ -55,5 +55,10 @@ locals {
   
     phone_numbers = {}
 
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name      = "Adama Child Helpline (ET)"
+      import_existing = true
+    }
   }
 }

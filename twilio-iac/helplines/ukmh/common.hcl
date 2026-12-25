@@ -54,5 +54,16 @@ locals {
     lex_v2_bot_languages = {
       en_GB : ["post_survey"]
     }
+
+    # Okta: helpline-level, shared by staging and production apps (okta-org stage). See twilio-iac/docs/okta.md
+    okta = {
+      group_name = "Mental Health Innovations (UK)"
+      group_rule = {
+        name       = "Mental Health Innovations"
+        # The line break matches the rule as it is stored in Okta
+        expression = "String.stringContains(user.email,\"@mhiuk.org\") OR String.stringContains(user.email,\"@giveusashout.org\") OR \nString.stringContains(user.organization,\"Mental Health Innovations\")"
+      }
+      import_existing = true
+    }
   }
 }

@@ -54,5 +54,14 @@ locals {
       }
     }
     get_profile_flags_for_identifier_base_url = "https://hrm-staging.tl.techmatters.org/lambda/twilio/account-scoped"
+
+    okta_app = {
+      import_existing        = true
+      include_helpline_group = false
+      extra_attribute_statements = [
+        { name = "ac_hostname", legacy = "user.acHostName", federated = "user.profile.acHostName" },
+        { name = "ac_enabled.boolean", legacy = "user.acEnabled", federated = "user.profile.acEnabled" },
+      ]
+    }
   }
 }
