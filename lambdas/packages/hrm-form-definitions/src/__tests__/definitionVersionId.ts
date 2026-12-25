@@ -39,4 +39,5 @@ export enum DefinitionVersionId {
   mtV1 = 'mt-v1', // Kellimni Malta v1
   nzV1 = 'nz-v1', // Youthline (NZ) v1
   asaiV1 = 'asai-v1', // Aselo AI v1
+  usnjV1 = 'usnj-v1', // CCGNJ v1
 }

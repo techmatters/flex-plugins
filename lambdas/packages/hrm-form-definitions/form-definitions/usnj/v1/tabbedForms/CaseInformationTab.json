@@ -1,0 +1,87 @@
+[
+  {
+    "name": "precipitatingEvent",
+    "label": "Precipitating Event",
+    "type": "listbox-multiselect",
+    "isPII": false,
+    "options": [
+      {
+        "value": "Financial",
+        "label": "Financial"
+      },
+      {
+        "value": "Marital",
+        "label": "Marital"
+      },
+      {
+        "value": "Extended Family",
+        "label": "Extended Family"
+      },
+      {
+        "value": "Mental",
+        "label": "Mental"
+      },
+      {
+        "value": "Employment",
+        "label": "Employment"
+      },
+      {
+        "value": "Legal Issues",
+        "label": "Legal Issues"
+      }
+    ]
+  },
+  {
+    "name": "referralOther",
+    "label": "Other Referral (specify)",
+    "type": "input",
+    "isPII": false
+  },
+  {
+    "name": "heardAboutThrough",
+    "label": "Heard of 800-GAMBLER Through",
+    "type": "listbox-multiselect",
+    "isPII": false,
+    "options": [
+      {
+        "value": "Internet",
+        "label": "Internet"
+      },
+      {
+        "value": "Casino Card/Collateral",
+        "label": "Casino Card/Collateral"
+      },
+      {
+        "value": "Billboard",
+        "label": "Billboard"
+      },
+      {
+        "value": "Radio",
+        "label": "Radio"
+      },
+      {
+        "value": "TV",
+        "label": "TV"
+      },
+      {
+        "value": "Lottery Ticket",
+        "label": "Lottery Ticket"
+      },
+      {
+        "value": "Friend",
+        "label": "Friend"
+      },
+      {
+        "value": "Mental Health Professional",
+        "label": "Mental Health Professional"
+      }
+    ]
+  },
+  {
+    "name": "callSummary",
+    "label": "Notes",
+    "type": "textarea",
+    "isPII": true,
+    "rows": 10
+  }
+]

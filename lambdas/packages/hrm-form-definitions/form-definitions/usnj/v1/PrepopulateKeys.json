@@ -1,0 +1,21 @@
+{
+  "survey": {
+    "ChildInformationTab": [
+      "age",
+      "gender"
+    ],
+    "CallerInformationTab": []
+  },
+  "preEngagement": {
+    "ChildInformationTab": [
+      "firstName",
+      "age",
+      "gender",
+      "state",
+      "county"
+    ],
+    "CallerInformationTab": [
+      "firstName"
+    ]
+  }
+}
