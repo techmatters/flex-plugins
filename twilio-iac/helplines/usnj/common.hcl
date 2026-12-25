@@ -14,7 +14,8 @@ locals {
     enable_external_recordings = true
     # TaskRouter workspace events go to the account-scoped lambda: Serverless is not deployed on new accounts
     enable_lambda_event_callback_url = true
-    permission_config          = "usnj"
+    # Temporary: "demo" (same rules as usnj.json) until the hrm usnj permission rules are deployed; then set back to "usnj"
+    permission_config          = "demo"
     # 1 queue and a voice channel only for now. Add more as the helpline needs.
     workflows = {
       master : {

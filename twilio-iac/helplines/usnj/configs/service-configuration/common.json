@@ -8,6 +8,6 @@
             "use_twilio_lambda_to_send_messages": true
         },
         "helplineLanguage": "en-US",
-        "permissionConfig": "usnj"
+        "permissionConfig": "demo"
     }
 }
