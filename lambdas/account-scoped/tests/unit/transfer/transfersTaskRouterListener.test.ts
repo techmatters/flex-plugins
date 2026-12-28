@@ -398,24 +398,20 @@ describe('transfersTaskRouterListener', () => {
     );
   });
 
-  test('voice transfer original in wrapup (RESERVATION_WRAPUP) - completes original reservation', async () => {
+  test('voice transfer original in wrapup (RESERVATION_WRAPUP) - does not update original reservation', async () => {
     const taskAttributes = {
       transferMeta: buildTransferMeta({ mode: 'COLD', transferStatus: 'accepted' }),
     };
-    mockUpdateReservation.mockResolvedValue({});
-
     await handleEvent(
       newEventFields('voice', RESERVATION_WRAPUP, taskAttributes),
       TEST_ACCOUNT_SID,
       client,
     );
 
-    expect(mockUpdateReservation).toHaveBeenCalledWith({
-      reservationStatus: 'completed',
-    });
+    expect(mockUpdateReservation).not.toHaveBeenCalled();
   });
 
-  test('cold voice original wrapup while transferring completes original reservation', async () => {
+  test('cold voice original wrapup while transferring does not update original reservation', async () => {
     await handleEvent(
       newEventFields('voice', RESERVATION_WRAPUP, {
         transferMeta: buildTransferMeta(),
@@ -423,9 +419,7 @@ describe('transfersTaskRouterListener', () => {
       TEST_ACCOUNT_SID,
       client,
     );
-    expect(mockUpdateReservation).toHaveBeenCalledWith({
-      reservationStatus: 'completed',
-    });
+    expect(mockUpdateReservation).not.toHaveBeenCalled();
   });
 
   test('unhandled event combination - completes without any task update', async () => {
