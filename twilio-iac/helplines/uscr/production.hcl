@@ -84,5 +84,10 @@ locals {
       forward_number                   = "+12138164904"
       recording_url                    = "https://<place_holder>.mp3"
     }
+
+    # Okta SAML app for this environment (okta-app stage). See twilio-iac/docs/okta.md
+    okta_app = {
+      import_existing = true
+    }
   }
 }

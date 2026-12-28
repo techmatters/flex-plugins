@@ -246,5 +246,17 @@ locals {
       forward_number                   = "+123"
       recording_url                    = "https://twilio-service-4854.twil.io/EnFrTechIssues.mp3"
     }
+
+    # Okta SAML app for this environment (okta-app stage). See twilio-iac/docs/okta.md
+    okta_app = {
+      import_existing         = true
+      optional_attribute_sets = ["labels"]
+      # "Kids Help Phone - Production - NOT USED" is assigned in Okta; kept so adoption changes no access
+      tech_matters_groups     = ["Tech Matters - Production", "Kids Help Phone - Production - NOT USED"]
+      extra_attribute_statements = [
+        { name = "department", legacy = "user.department", federated = "user.profile.department" },
+        { name = "agent_label_1", legacy = "user.organization", federated = "user.profile.organization" },
+      ]
+    }
   }
 }
