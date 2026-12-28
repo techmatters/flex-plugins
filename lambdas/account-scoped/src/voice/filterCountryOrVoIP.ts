@@ -15,19 +15,34 @@
  */
 
 import type { AccountSID } from '@tech-matters/twilio-types';
-import { getTwilioClient, BYPASS_NUMBERS } from '@tech-matters/twilio-configuration';
 import { newErr, newOk } from '@tech-matters/result-type';
 import type { AccountScopedHandler, HttpRequest } from '../httpTypes';
+import { BLOCK_REASONS, filterPhoneNumber } from '../phoneNumber/filterPhoneNumber';
+import type {
+  BlockReason,
+  PhoneNumberFilterRules,
+} from '../phoneNumber/filterPhoneNumber';
 
-const BLOCKED_CARRIERS = ['HD Carrier LLC', 'Onvoy Spectrum', 'Onvoy Spectrum, LLC'];
+// The rules this route has always applied (usnm's)
+const USNM_RULES: PhoneNumberFilterRules = {
+  blockHiddenCallerId: true,
+  allowedCountries: ['US'],
+  blockedLineTypes: ['fixedVoip', 'nonFixedVoip'],
+  blockedCarriers: ['HD Carrier LLC', 'Onvoy Spectrum', 'Onvoy Spectrum, LLC'],
+};
 
-const BLOCK_REASONS = {
-  NON_US_COUNTRY: 'non_us_country',
-  VOIP: 'voip',
-  BLOCKED_CARRIER: 'blocked_carrier',
-  HIDDEN_CALLER_ID: 'hidden_caller_id',
-} as const;
+// The block reasons this route has always returned, which the usnm flows split on
+const LEGACY_BLOCK_REASONS: Record<BlockReason, string> = {
+  [BLOCK_REASONS.HIDDEN_CALLER_ID]: 'hidden_caller_id',
+  [BLOCK_REASONS.COUNTRY_NOT_ALLOWED]: 'non_us_country',
+  [BLOCK_REASONS.LINE_TYPE_BLOCKED]: 'voip',
+  [BLOCK_REASONS.CARRIER_BLOCKED]: 'blocked_carrier',
+};
 
+/**
+ * @deprecated Use the phoneNumber/filter route, which takes the rules in the request.
+ * Kept until the usnm voice and SMS flows have moved over.
+ */
 export const filterCountryOrVoIPHandler: AccountScopedHandler = async (
   { body }: HttpRequest,
   accountSid: AccountSID,
@@ -41,76 +56,9 @@ export const filterCountryOrVoIPHandler: AccountScopedHandler = async (
     });
   }
 
-  if (BYPASS_NUMBERS.includes(from)) {
-    console.info(
-      `Allowing call from ${accountSid}/${from} because this number is one we explicitly bypass VOIP and region checks for.`,
-    );
-    return newOk({ blockIncoming: false });
-  }
+  const { blocked, blockReason } = await filterPhoneNumber(accountSid, from, USNM_RULES);
 
-  const isE164PhoneNumber = /^\+[1-9]\d{1,14}$/.test(from);
-
-  if (!isE164PhoneNumber) {
-    console.info('filterCountryOrVoIP: Blocking call with non E164 number', {
-      accountSid,
-      from,
-    });
-    return newOk({
-      blockIncoming: true,
-      blockReason: BLOCK_REASONS.HIDDEN_CALLER_ID,
-    });
-  }
-
-  console.debug('filterCountryOrVoIP: Performing lookup', { accountSid, from });
-  const client = await getTwilioClient(accountSid);
-  const data = await client.lookups.v2
-    .phoneNumbers(from)
-    .fetch({ fields: 'sms_pumping_risk,line_type_intelligence' });
-
-  console.debug('filterCountryOrVoIP: Country code', {
-    accountSid,
-    from,
-    countryCode: data?.countryCode,
-  });
-
-  if (data?.countryCode !== 'US') {
-    console.info('filterCountryOrVoIP: Blocking call from non-US country', {
-      accountSid,
-      from,
-      countryCode: data?.countryCode,
-    });
-    return newOk({ blockIncoming: true, blockReason: BLOCK_REASONS.NON_US_COUNTRY });
-  }
-
-  console.debug('filterCountryOrVoIP: Line type intelligence', {
-    accountSid,
-    from,
-    lineTypeIntelligence: data?.lineTypeIntelligence,
-  });
-
-  if (data?.lineTypeIntelligence?.type) {
-    const lineType = (data.lineTypeIntelligence.type as string).toLowerCase();
-    const carrier = data.lineTypeIntelligence.carrierName as string;
-
-    if (lineType.includes('voip')) {
-      console.info('filterCountryOrVoIP: Blocking VoIP call', {
-        accountSid,
-        from,
-        lineType,
-      });
-      return newOk({ blockIncoming: true, blockReason: BLOCK_REASONS.VOIP });
-    }
-
-    if (BLOCKED_CARRIERS.includes(carrier)) {
-      console.info('filterCountryOrVoIP: Blocking call from blocked carrier', {
-        accountSid,
-        from,
-        carrier,
-      });
-      return newOk({ blockIncoming: true, blockReason: BLOCK_REASONS.BLOCKED_CARRIER });
-    }
-  }
-
-  console.debug('filterCountryOrVoIP: Allowing call', { accountSid, from });
-  return newOk({ blockIncoming: false });
+  return blocked && blockReason
+    ? newOk({ blockIncoming: true, blockReason: LEGACY_BLOCK_REASONS[blockReason] })
+    : newOk({ blockIncoming: false });
 };

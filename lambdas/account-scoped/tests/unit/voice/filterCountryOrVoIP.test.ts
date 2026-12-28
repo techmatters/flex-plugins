@@ -83,8 +83,35 @@ describe('filterCountryOrVoIPHandler', () => {
 
     expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      expect(result.data.blockIncoming).toBe(true);
+      expect(result.data).toEqual({ blockIncoming: true, blockReason: 'non_us_country' });
     }
+  });
+
+  it('should block hidden caller IDs as hidden_caller_id without a lookup', async () => {
+    const request = createMockRequest({ from: 'anonymous' });
+    const result = await filterCountryOrVoIPHandler(request, TEST_ACCOUNT_SID);
+
+    expect(mockGetTwilioClient).not.toHaveBeenCalled();
+    expect(isOk(result)).toBe(true);
+    if (isOk(result)) {
+      expect(result.data).toEqual({
+        blockIncoming: true,
+        blockReason: 'hidden_caller_id',
+      });
+    }
+  });
+
+  it('should only request line type intelligence from the lookup', async () => {
+    const client = createMockClient({ countryCode: 'US', lineTypeIntelligence: null });
+    mockGetTwilioClient.mockResolvedValue(client as any);
+
+    await filterCountryOrVoIPHandler(
+      createMockRequest({ from: TEST_US_NUMBER }),
+      TEST_ACCOUNT_SID,
+    );
+
+    const { fetch } = client.lookups.v2.phoneNumbers.mock.results[0].value;
+    expect(fetch).toHaveBeenCalledWith({ fields: 'line_type_intelligence' });
   });
 
   it('should allow bypass numbers without performing a lookup', async () => {
@@ -112,11 +139,28 @@ describe('filterCountryOrVoIPHandler', () => {
     }
   });
 
-  it('should block VoIP calls', async () => {
+  it.each(['nonFixedVoip', 'fixedVoip'])('should block %s calls', async type => {
     mockGetTwilioClient.mockResolvedValue(
       createMockClient({
         countryCode: 'US',
-        lineTypeIntelligence: { type: 'voip', carrierName: 'Some VoIP Carrier' },
+        lineTypeIntelligence: { type, carrierName: 'Some VoIP Carrier' },
+      }) as any,
+    );
+
+    const request = createMockRequest({ from: TEST_US_NUMBER });
+    const result = await filterCountryOrVoIPHandler(request, TEST_ACCOUNT_SID);
+
+    expect(isOk(result)).toBe(true);
+    if (isOk(result)) {
+      expect(result.data).toEqual({ blockIncoming: true, blockReason: 'voip' });
+    }
+  });
+
+  it('should block VoIP calls regardless of casing in line type', async () => {
+    mockGetTwilioClient.mockResolvedValue(
+      createMockClient({
+        countryCode: 'US',
+        lineTypeIntelligence: { type: 'NonFixedVoIP', carrierName: 'Some VoIP Carrier' },
       }) as any,
     );
 
@@ -129,11 +173,65 @@ describe('filterCountryOrVoIPHandler', () => {
     }
   });
 
-  it('should block VoIP calls regardless of casing in line type', async () => {
+  // Changed when this route moved onto phoneNumber/filter: it used to block any type containing
+  // 'voip'. Lookup v2 only returns fixedVoip / nonFixedVoip, so this doesn't change real calls.
+  it('no longer blocks a plain "voip" line type, which Lookup v2 never returns', async () => {
     mockGetTwilioClient.mockResolvedValue(
       createMockClient({
         countryCode: 'US',
-        lineTypeIntelligence: { type: 'VoIP', carrierName: 'Some VoIP Carrier' },
+        lineTypeIntelligence: { type: 'voip', carrierName: 'Some VoIP Carrier' },
+      }) as any,
+    );
+
+    const result = await filterCountryOrVoIPHandler(
+      createMockRequest({ from: TEST_US_NUMBER }),
+      TEST_ACCOUNT_SID,
+    );
+
+    expect(isOk(result) && result.data).toEqual({ blockIncoming: false });
+  });
+
+  // Changed when this route moved onto phoneNumber/filter: the carrier used to be checked only
+  // when Lookup returned a line type
+  it('blocks a blocked carrier even when Lookup returns no line type', async () => {
+    mockGetTwilioClient.mockResolvedValue(
+      createMockClient({
+        countryCode: 'US',
+        lineTypeIntelligence: { carrierName: 'HD Carrier LLC' } as any,
+      }) as any,
+    );
+
+    const result = await filterCountryOrVoIPHandler(
+      createMockRequest({ from: TEST_US_NUMBER }),
+      TEST_ACCOUNT_SID,
+    );
+
+    expect(isOk(result) && result.data).toEqual({
+      blockIncoming: true,
+      blockReason: 'blocked_carrier',
+    });
+  });
+
+  // Changed when this route moved onto phoneNumber/filter: Twilio's withheld caller ID numbers
+  // used to go to Lookup (and get blocked as non_us_country, or let through if Lookup failed)
+  it("blocks Twilio's withheld caller ID number as hidden_caller_id without a lookup", async () => {
+    const result = await filterCountryOrVoIPHandler(
+      createMockRequest({ from: '+266696687' }),
+      TEST_ACCOUNT_SID,
+    );
+
+    expect(mockGetTwilioClient).not.toHaveBeenCalled();
+    expect(isOk(result) && result.data).toEqual({
+      blockIncoming: true,
+      blockReason: 'hidden_caller_id',
+    });
+  });
+
+  it('should allow US landlines', async () => {
+    mockGetTwilioClient.mockResolvedValue(
+      createMockClient({
+        countryCode: 'US',
+        lineTypeIntelligence: { type: 'landline', carrierName: 'Pacific Bell' },
       }) as any,
     );
 
@@ -142,7 +240,7 @@ describe('filterCountryOrVoIPHandler', () => {
 
     expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      expect(result.data.blockIncoming).toBe(true);
+      expect(result.data).toEqual({ blockIncoming: false });
     }
   });
 
@@ -159,7 +257,10 @@ describe('filterCountryOrVoIPHandler', () => {
 
     expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      expect(result.data.blockIncoming).toBe(true);
+      expect(result.data).toEqual({
+        blockIncoming: true,
+        blockReason: 'blocked_carrier',
+      });
     }
   });
 
