@@ -14,10 +14,10 @@
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
 
-import { getSsmParameter } from '@tech-matters/ssm-cache';
+import { getTwilioClient } from '@tech-matters/twilio-configuration';
 import twilio from 'twilio';
 import { EventType, handleTaskRouterEvent } from '../../../src/taskrouter';
-import { TEST_ACCOUNT_SID, TEST_AUTH_TOKEN } from '../../testTwilioValues';
+import { TEST_ACCOUNT_SID } from '../../testTwilioValues';
 import { HttpRequest } from '../../../src/httpTypes';
 import {
   clearTaskRouterEventHandlers,
@@ -37,16 +37,12 @@ jest.mock('twilio', () => {
   };
   return mockFn;
 });
-const mockTwilio: jest.MockedFunction<(account: string, auth: string) => twilio.Twilio> =
-  twilio as unknown as jest.MockedFunction<
-    (account: string, auth: string) => twilio.Twilio
-  >;
-
-jest.mock('@tech-matters/ssm-cache', () => ({
-  getSsmParameter: jest.fn(),
+jest.mock('@tech-matters/twilio-configuration', () => ({
+  ...jest.requireActual('@tech-matters/twilio-configuration'),
+  getTwilioClient: jest.fn(),
 }));
-const mockGetSsmParameter = getSsmParameter as jest.MockedFunction<
-  typeof getSsmParameter
+const mockGetTwilioClient = getTwilioClient as jest.MockedFunction<
+  typeof getTwilioClient
 >;
 
 const newTestHttpRequest = (eventType: EventType): HttpRequest => ({
@@ -65,19 +61,13 @@ describe('handleTaskRouterEvent', () => {
   const mockTwilioClient: twilio.Twilio = {} as twilio.Twilio;
   beforeEach(() => {
     jest.clearAllMocks();
-    mockGetSsmParameter.mockImplementation((path: string) => {
-      if (path.endsWith('/auth_token')) {
-        return Promise.resolve(TEST_AUTH_TOKEN);
-      }
-      throw new Error(`Unexpected SSM parameter path: ${path}`);
-    });
-    mockTwilio.mockReturnValue(mockTwilioClient);
+    mockGetTwilioClient.mockResolvedValue(mockTwilioClient);
     clearTaskRouterEventHandlers();
   });
 
   test('Nothing registered - no op', async () => {
     await handleTaskRouterEvent(newTestHttpRequest(TASK_CANCELED), TEST_ACCOUNT_SID);
-    expect(mockTwilio).not.toHaveBeenCalled();
+    expect(mockGetTwilioClient).not.toHaveBeenCalled();
   });
 
   test('One handler registered for event - calls handler', async () => {
@@ -85,7 +75,7 @@ describe('handleTaskRouterEvent', () => {
     registerTaskRouterEventHandler([RESERVATION_RESCINDED], handler);
     const request = newTestHttpRequest(RESERVATION_RESCINDED);
     await handleTaskRouterEvent(request, TEST_ACCOUNT_SID);
-    expect(mockTwilio).toHaveBeenCalledWith(TEST_ACCOUNT_SID, TEST_AUTH_TOKEN);
+    expect(mockGetTwilioClient).toHaveBeenCalledWith(TEST_ACCOUNT_SID);
     expect(handler).toHaveBeenCalledWith(
       request.body,
       TEST_ACCOUNT_SID,
@@ -98,7 +88,7 @@ describe('handleTaskRouterEvent', () => {
     registerTaskRouterEventHandler([RESERVATION_CANCELED], handler);
     const request = newTestHttpRequest(RESERVATION_RESCINDED);
     await handleTaskRouterEvent(request, TEST_ACCOUNT_SID);
-    expect(mockTwilio).not.toHaveBeenCalled();
+    expect(mockGetTwilioClient).not.toHaveBeenCalled();
     expect(handler).not.toHaveBeenCalled();
   });
 
@@ -109,9 +99,9 @@ describe('handleTaskRouterEvent', () => {
     registerTaskRouterEventHandler([RESERVATION_RESCINDED], handler2);
     const request = newTestHttpRequest(RESERVATION_RESCINDED);
     await handleTaskRouterEvent(request, TEST_ACCOUNT_SID);
-    expect(mockTwilio.mock.calls).toEqual([
-      [TEST_ACCOUNT_SID, TEST_AUTH_TOKEN],
-      [TEST_ACCOUNT_SID, TEST_AUTH_TOKEN],
+    expect(mockGetTwilioClient.mock.calls).toEqual([
+      [TEST_ACCOUNT_SID],
+      [TEST_ACCOUNT_SID],
     ]);
     expect(handler1).toHaveBeenCalledWith(
       request.body,
@@ -134,19 +124,19 @@ describe('handleTaskRouterEvent', () => {
     const request1 = newTestHttpRequest(RESERVATION_RESCINDED);
     await handleTaskRouterEvent(request1, TEST_ACCOUNT_SID);
 
-    expect(mockTwilio).toHaveBeenCalledWith(TEST_ACCOUNT_SID, TEST_AUTH_TOKEN);
+    expect(mockGetTwilioClient).toHaveBeenCalledWith(TEST_ACCOUNT_SID);
     expect(handler).toHaveBeenCalledWith(
       request1.body,
       TEST_ACCOUNT_SID,
       mockTwilioClient,
     );
-    mockTwilio.mockClear();
+    mockGetTwilioClient.mockClear();
     handler.mockClear();
 
     const request2 = newTestHttpRequest(RESERVATION_CANCELED);
     await handleTaskRouterEvent(request2, TEST_ACCOUNT_SID);
 
-    expect(mockTwilio).toHaveBeenCalledWith(TEST_ACCOUNT_SID, TEST_AUTH_TOKEN);
+    expect(mockGetTwilioClient).toHaveBeenCalledWith(TEST_ACCOUNT_SID);
     expect(handler).toHaveBeenCalledWith(
       request2.body,
       TEST_ACCOUNT_SID,
