@@ -18,11 +18,23 @@ import { ErrorResult } from '@tech-matters/result-type';
 import { HttpError } from './httpTypes';
 import type { ALBEvent, ALBResult } from 'aws-lambda';
 
+// Build identity baked into the image by the lambda CI (see lambdas/Dockerfile): the ref that was pushed
+// and built, plus the short commit SHA, e.g. "branch/master+abc1234". Release tags re-tag an existing
+// image rather than rebuilding it, so a released build still shows the branch it was built from; the
+// SHA is the reliable identifier. Sent on every response so callers (browser DevTools, support tooling)
+// can see which build answered. Characters that aren't safe in a header value are replaced.
+export const ASELO_VERSION = `${process.env.ASELO_GIT_REF ?? 'unknown'}+${(
+  process.env.ASELO_GIT_SHA ?? 'unknown'
+).slice(0, 7)}`.replace(/[^\w./+-]/g, '_');
+
 export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'OPTIONS,POST,GET,PUT,DELETE,PATCH,HEAD',
   'Access-Control-Allow-Headers':
     'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,ui-version,webchat-version,x-twilio-sec-webchatinfo,x-twilio-sec-usersettings,x-twilio-sec-decoders',
+  // Browsers hide non-standard response headers from cross-origin callers unless they are listed here
+  'Access-Control-Expose-Headers': 'X-Aselo-Version',
+  'X-Aselo-Version': ASELO_VERSION,
 };
 
 export const okJsonResponse = (body: any = {}): ALBResult => ({
