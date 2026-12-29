@@ -39,6 +39,10 @@ const TEST_ETAG = '"abc123"';
 const ORIGINAL_ATTRIBUTES = { existingKey: 'original', anotherKey: 42 };
 const UPDATED_ATTRIBUTES = { existingKey: 'updated', anotherKey: 42, newKey: true };
 const PREVIOUS_ACTIVITY_SID = 'WAprevious';
+const workerResponse = (activitySid: string, etag: string = TEST_ETAG) => ({
+  body: { activitySid, attributes: JSON.stringify(ORIGINAL_ATTRIBUTES) },
+  headers: etag ? { etag } : {},
+});
 
 const makeRestException = (status: number): Error => {
   const err = new Error(`HTTP ${status}`) as any;
@@ -57,10 +61,7 @@ describe('patchWorker', () => {
 
     patchGenerator = jest.fn().mockReturnValue({ attributes: UPDATED_ATTRIBUTES });
 
-    mockFetch = jest.fn().mockResolvedValue({
-      activitySid: PREVIOUS_ACTIVITY_SID,
-      attributes: JSON.stringify(ORIGINAL_ATTRIBUTES),
-    });
+    mockFetch = jest.fn().mockResolvedValue(workerResponse(PREVIOUS_ACTIVITY_SID));
     mockUpdate = jest.fn().mockResolvedValue({});
 
     mockClient = {
@@ -68,15 +69,10 @@ describe('patchWorker', () => {
         v1: {
           workspaces: jest.fn().mockReturnValue({
             workers: jest.fn().mockReturnValue({
-              fetch: mockFetch,
+              fetchWithHttpInfo: mockFetch,
               update: mockUpdate,
             }),
           }),
-        },
-      },
-      httpClient: {
-        lastResponse: {
-          headers: { etag: TEST_ETAG },
         },
       },
     };
@@ -90,6 +86,7 @@ describe('patchWorker', () => {
       const result = await patchWorker(TEST_ACCOUNT_SID, TEST_WORKER_SID, patchGenerator);
 
       expect(isOk(result)).toBe(true);
+      expect(mockGetTwilioClient).toHaveBeenCalledWith(TEST_ACCOUNT_SID);
     });
 
     it('should call the patchGenerator with the worker previous activitySid and parsed attributes', async () => {
@@ -152,20 +149,46 @@ describe('patchWorker', () => {
       );
     });
 
-    it('should update without ifMatch when lastResponse headers contain no etag', async () => {
-      mockClient.httpClient.lastResponse = {
-        headers: { 'Content-Type': 'application/json' },
-      };
+    it('uses each concurrent fetch response ETag with its own worker state', async () => {
+      let resolveFirst!: (response: ReturnType<typeof workerResponse>) => void;
+      let resolveSecond!: (response: ReturnType<typeof workerResponse>) => void;
+      let bothStarted!: () => void;
+      const started = new Promise<void>(resolve => {
+        bothStarted = resolve;
+      });
+      mockFetch
+        .mockImplementationOnce(
+          () =>
+            new Promise(resolve => {
+              resolveFirst = resolve;
+            }),
+        )
+        .mockImplementationOnce(() => {
+          bothStarted();
+          return new Promise(resolve => {
+            resolveSecond = resolve;
+          });
+        });
 
-      await patchWorker(TEST_ACCOUNT_SID, TEST_WORKER_SID, patchGenerator);
+      const patch = ({ activitySid }: { activitySid: string }) => ({ activitySid });
+      const first = patchWorker(TEST_ACCOUNT_SID, TEST_WORKER_SID, patch);
+      const second = patchWorker(TEST_ACCOUNT_SID, TEST_WORKER_SID, patch);
+      await started;
+      resolveSecond(workerResponse('WAsecond', '"second"'));
+      resolveFirst(workerResponse('WAfirst', '"first"'));
+      const results = await Promise.all([first, second]);
 
+      expect(results.every(isOk)).toBe(true);
       expect(mockUpdate).toHaveBeenCalledWith(
-        expect.not.objectContaining({ ifMatch: expect.anything() }),
+        expect.objectContaining({ activitySid: 'WAfirst', ifMatch: '"first"' }),
+      );
+      expect(mockUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ activitySid: 'WAsecond', ifMatch: '"second"' }),
       );
     });
 
-    it('should update without ifMatch when httpClient has no lastResponse', async () => {
-      mockClient.httpClient.lastResponse = null;
+    it('should update without ifMatch when the fetch response has no etag', async () => {
+      mockFetch.mockResolvedValue(workerResponse(PREVIOUS_ACTIVITY_SID, ''));
 
       await patchWorker(TEST_ACCOUNT_SID, TEST_WORKER_SID, patchGenerator);
 
@@ -175,9 +198,7 @@ describe('patchWorker', () => {
     });
 
     it('should fail without updating when an ETag is required but missing', async () => {
-      mockClient.httpClient.lastResponse = {
-        headers: { 'Content-Type': 'application/json' },
-      };
+      mockFetch.mockResolvedValue(workerResponse(PREVIOUS_ACTIVITY_SID, ''));
 
       const result = await patchWorker(
         TEST_ACCOUNT_SID,
@@ -282,14 +303,8 @@ describe('patchWorker', () => {
       const secondActivitySid = 'WAsecond';
 
       mockFetch
-        .mockResolvedValueOnce({
-          activitySid: firstActivitySid,
-          attributes: JSON.stringify(ORIGINAL_ATTRIBUTES),
-        })
-        .mockResolvedValueOnce({
-          activitySid: secondActivitySid,
-          attributes: JSON.stringify(ORIGINAL_ATTRIBUTES),
-        });
+        .mockResolvedValueOnce(workerResponse(firstActivitySid, '"first"'))
+        .mockResolvedValueOnce(workerResponse(secondActivitySid, '"second"'));
 
       mockUpdate.mockRejectedValueOnce(makeRestException(412)).mockResolvedValueOnce({});
 
@@ -303,6 +318,14 @@ describe('patchWorker', () => {
         activitySid: secondActivitySid,
         attributes: ORIGINAL_ATTRIBUTES,
       });
+      expect(mockUpdate).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ ifMatch: '"first"' }),
+      );
+      expect(mockUpdate).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ ifMatch: '"second"' }),
+      );
     });
 
     it('should return an error result after exhausting all retry attempts (412 on every attempt)', async () => {

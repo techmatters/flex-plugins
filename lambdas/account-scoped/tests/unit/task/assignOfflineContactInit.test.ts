@@ -111,11 +111,6 @@ describe('assignOfflineContactInitHandler', () => {
           }),
         },
       },
-      httpClient: {
-        lastResponse: {
-          headers: { etag: '"worker-etag"' },
-        },
-      },
     };
 
     mockGetTwilioClient.mockResolvedValue(mockClient as any);
@@ -241,6 +236,10 @@ describe('assignOfflineContactInitHandler', () => {
     mockClient.taskrouter.v1.workspaces.mockReturnValue({
       workers: jest.fn().mockReturnValue({
         fetch: workerContextFetch,
+        fetchWithHttpInfo: async () => ({
+          body: await workerContextFetch(),
+          headers: { etag: '"worker-etag"' },
+        }),
         update: workerContextUpdate,
       }),
       tasks: {

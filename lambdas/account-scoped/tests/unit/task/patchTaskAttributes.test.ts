@@ -38,6 +38,10 @@ const mockGetWorkspaceSid = getWorkspaceSid as jest.MockedFunction<
 const TEST_ETAG = '"abc123"';
 const ORIGINAL_ATTRIBUTES = { existingKey: 'original', anotherKey: 42 };
 const UPDATED_ATTRIBUTES = { existingKey: 'updated', anotherKey: 42, newKey: true };
+const taskResponse = (attributes: object, etag: string | undefined = TEST_ETAG) => ({
+  body: { attributes: JSON.stringify(attributes) },
+  headers: etag ? { etag } : {},
+});
 
 const makeRestException = (status: number): Error => {
   const err = new Error(`HTTP ${status}`) as any;
@@ -56,9 +60,7 @@ describe('patchTaskAttributes', () => {
 
     attributesGenerator = jest.fn().mockReturnValue(UPDATED_ATTRIBUTES);
 
-    mockFetch = jest.fn().mockResolvedValue({
-      attributes: JSON.stringify(ORIGINAL_ATTRIBUTES),
-    });
+    mockFetch = jest.fn().mockResolvedValue(taskResponse(ORIGINAL_ATTRIBUTES));
     mockUpdate = jest.fn().mockResolvedValue({});
 
     mockClient = {
@@ -66,15 +68,10 @@ describe('patchTaskAttributes', () => {
         v1: {
           workspaces: jest.fn().mockReturnValue({
             tasks: jest.fn().mockReturnValue({
-              fetch: mockFetch,
+              fetchWithHttpInfo: mockFetch,
               update: mockUpdate,
             }),
           }),
-        },
-      },
-      httpClient: {
-        lastResponse: {
-          headers: { etag: TEST_ETAG },
         },
       },
     };
@@ -92,6 +89,7 @@ describe('patchTaskAttributes', () => {
       );
 
       expect(isOk(result)).toBe(true);
+      expect(mockGetTwilioClient).toHaveBeenCalledWith(TEST_ACCOUNT_SID);
     });
 
     it('should call the updatedAttributesGenerator with the parsed task attributes', async () => {
@@ -116,20 +114,48 @@ describe('patchTaskAttributes', () => {
       );
     });
 
-    it('should update without ifMatch when lastResponse headers contain no etag', async () => {
-      mockClient.httpClient.lastResponse = {
-        headers: { 'Content-Type': 'application/json' },
-      };
+    it('uses each concurrent fetch response ETag with its own attributes', async () => {
+      let resolveFirst!: (response: ReturnType<typeof taskResponse>) => void;
+      let resolveSecond!: (response: ReturnType<typeof taskResponse>) => void;
+      let bothStarted!: () => void;
+      const started = new Promise<void>(resolve => {
+        bothStarted = resolve;
+      });
+      mockFetch
+        .mockImplementationOnce(
+          () =>
+            new Promise(resolve => {
+              resolveFirst = resolve;
+            }),
+        )
+        .mockImplementationOnce(() => {
+          bothStarted();
+          return new Promise(resolve => {
+            resolveSecond = resolve;
+          });
+        });
 
-      await patchTaskAttributes(TEST_ACCOUNT_SID, TEST_TASK_SID, attributesGenerator);
+      const first = patchTaskAttributes(TEST_ACCOUNT_SID, TEST_TASK_SID, a => a);
+      const second = patchTaskAttributes(TEST_ACCOUNT_SID, TEST_TASK_SID, a => a);
+      await started;
+      resolveSecond(taskResponse({ owner: 'second' }, '"second"'));
+      resolveFirst(taskResponse({ owner: 'first' }, '"first"'));
+      const results = await Promise.all([first, second]);
 
+      expect(results.every(isOk)).toBe(true);
       expect(mockUpdate).toHaveBeenCalledWith(
-        expect.not.objectContaining({ ifMatch: expect.anything() }),
+        expect.objectContaining({ attributes: '{"owner":"first"}', ifMatch: '"first"' }),
+      );
+      expect(mockUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          attributes: '{"owner":"second"}',
+          ifMatch: '"second"',
+        }),
       );
     });
 
-    it('should update without ifMatch when httpClient has no lastResponse', async () => {
-      mockClient.httpClient.lastResponse = null;
+    it('should update without ifMatch when the fetch response has no etag', async () => {
+      mockFetch.mockResolvedValue(taskResponse(ORIGINAL_ATTRIBUTES, ''));
 
       await patchTaskAttributes(TEST_ACCOUNT_SID, TEST_TASK_SID, attributesGenerator);
 
@@ -139,9 +165,7 @@ describe('patchTaskAttributes', () => {
     });
 
     it('should fail without updating when an ETag is required but missing', async () => {
-      mockClient.httpClient.lastResponse = {
-        headers: { 'Content-Type': 'application/json' },
-      };
+      mockFetch.mockResolvedValue(taskResponse(ORIGINAL_ATTRIBUTES, ''));
 
       const result = await patchTaskAttributes(
         TEST_ACCOUNT_SID,
@@ -280,13 +304,13 @@ describe('patchTaskAttributes', () => {
     it('rechecks the latest attributes after a concurrent update before retrying', async () => {
       const activeTransferError = new Error('transfer already active');
       mockFetch
-        .mockResolvedValueOnce({ attributes: JSON.stringify(ORIGINAL_ATTRIBUTES) })
-        .mockResolvedValueOnce({
-          attributes: JSON.stringify({
+        .mockResolvedValueOnce(taskResponse(ORIGINAL_ATTRIBUTES))
+        .mockResolvedValueOnce(
+          taskResponse({
             ...ORIGINAL_ATTRIBUTES,
             transferMeta: { transferStatus: 'accepted' },
           }),
-        });
+        );
       mockUpdate.mockRejectedValueOnce(makeRestException(412));
       const guardAttributes = jest.fn(attributes => {
         if (attributes.transferMeta?.transferStatus === 'accepted') {
@@ -325,8 +349,8 @@ describe('patchTaskAttributes', () => {
       const secondAttributes = { key: 'second' };
 
       mockFetch
-        .mockResolvedValueOnce({ attributes: JSON.stringify(firstAttributes) })
-        .mockResolvedValueOnce({ attributes: JSON.stringify(secondAttributes) });
+        .mockResolvedValueOnce(taskResponse(firstAttributes, '"first"'))
+        .mockResolvedValueOnce(taskResponse(secondAttributes, '"second"'));
 
       mockUpdate.mockRejectedValueOnce(makeRestException(412)).mockResolvedValueOnce({});
 
@@ -334,6 +358,14 @@ describe('patchTaskAttributes', () => {
 
       expect(attributesGenerator).toHaveBeenNthCalledWith(1, firstAttributes);
       expect(attributesGenerator).toHaveBeenNthCalledWith(2, secondAttributes);
+      expect(mockUpdate).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ ifMatch: '"first"' }),
+      );
+      expect(mockUpdate).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ ifMatch: '"second"' }),
+      );
     });
 
     it('should succeed after multiple 412 retries', async () => {
@@ -357,9 +389,7 @@ describe('patchTaskAttributes', () => {
       // MAX_ATTEMPTS is 10; with 1 initial attempt plus 10 retries, 11 total calls are made before giving up
       const totalAttempts = 11;
       for (let i = 0; i < totalAttempts; i++) {
-        mockFetch.mockResolvedValueOnce({
-          attributes: JSON.stringify(ORIGINAL_ATTRIBUTES),
-        });
+        mockFetch.mockResolvedValueOnce(taskResponse(ORIGINAL_ATTRIBUTES));
         mockUpdate.mockRejectedValueOnce(makeRestException(412));
       }
 
@@ -380,9 +410,7 @@ describe('patchTaskAttributes', () => {
     it('should include the ETag in the error payload when 412 retries are exhausted', async () => {
       const totalAttempts = 11;
       for (let i = 0; i < totalAttempts; i++) {
-        mockFetch.mockResolvedValueOnce({
-          attributes: JSON.stringify(ORIGINAL_ATTRIBUTES),
-        });
+        mockFetch.mockResolvedValueOnce(taskResponse(ORIGINAL_ATTRIBUTES));
         mockUpdate.mockRejectedValueOnce(makeRestException(412));
       }
 
@@ -401,9 +429,7 @@ describe('patchTaskAttributes', () => {
     it('should make exactly 11 fetch and update calls when all 10 retries are exhausted', async () => {
       const totalAttempts = 11;
       for (let i = 0; i < totalAttempts; i++) {
-        mockFetch.mockResolvedValueOnce({
-          attributes: JSON.stringify(ORIGINAL_ATTRIBUTES),
-        });
+        mockFetch.mockResolvedValueOnce(taskResponse(ORIGINAL_ATTRIBUTES));
         mockUpdate.mockRejectedValueOnce(makeRestException(412));
       }
 

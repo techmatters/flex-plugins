@@ -83,7 +83,6 @@ export const patchTaskAttributes = async (
     TaskInstance
   >
 > => {
-  // Ensure we have a private Twilio client so the lastRequest check always returns the prior fetch request
   const client = await getTwilioClient(accountSid);
   const workspaceSid: WorkspaceSID = await getWorkspaceSid(accountSid);
   console.debug(`[${accountSid}/${taskSid}] patchTaskAttributes: Patching task`, taskSid);
@@ -91,9 +90,15 @@ export const patchTaskAttributes = async (
   if (!taskSid) throw new Error('TaskSid missing in event object');
 
   let task;
+  let version: string | null;
 
   try {
-    task = await client.taskrouter.v1.workspaces(workspaceSid).tasks(taskSid).fetch();
+    const response = await client.taskrouter.v1
+      .workspaces(workspaceSid)
+      .tasks(taskSid)
+      .fetchWithHttpInfo();
+    task = response.body;
+    version = response.headers?.etag || null;
   } catch (error) {
     const restError = error as RestException;
     if (restError.status === 404) {
@@ -113,20 +118,10 @@ export const patchTaskAttributes = async (
       });
     }
   }
-  // This is only safely the above fetch request if the client is private to this method
-  const { lastResponse } = client.httpClient;
-  let version: string | null = null;
-  if (!lastResponse) {
+  if (!version) {
     console.warn(
-      `[${accountSid}/${taskSid}] patchTaskAttributes: no lastRequest found on httpClient after fetch, optimistic locking will not be applied.`,
+      `[${accountSid}/${taskSid}] patchTaskAttributes: no etag header found on fetch response, optimistic locking will not be applied.`,
     );
-  } else {
-    version = typeof lastResponse.headers === 'object' ? lastResponse.headers.etag : null;
-    if (!version) {
-      console.warn(
-        `[${accountSid}/${taskSid}] patchTaskAttributes: no etag header found on lastRequest after fetch, optimistic locking will not be applied.`,
-      );
-    }
   }
 
   if (requireEtag && !version) {

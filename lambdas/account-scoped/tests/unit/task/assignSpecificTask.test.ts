@@ -181,7 +181,11 @@ describe('withAvailableWorkerForTask', () => {
       attributes: JSON.stringify(attributes),
     });
     const update = jest.fn().mockResolvedValue({});
-    return { fetch, update };
+    const fetchWithHttpInfo = async () => ({
+      body: await fetch(),
+      headers: { etag: '"worker-etag"' },
+    });
+    return { fetch, fetchWithHttpInfo, update };
   };
 
   const setUpClient = (workerContext: ReturnType<typeof createWorkerContext>) => {
@@ -194,11 +198,6 @@ describe('withAvailableWorkerForTask', () => {
               list: jest.fn().mockResolvedValue([{ sid: 'WA_AVAILABLE' }]),
             },
           }),
-        },
-      },
-      httpClient: {
-        lastResponse: {
-          headers: { etag: '"worker-etag"' },
         },
       },
     };

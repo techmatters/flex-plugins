@@ -159,6 +159,10 @@ describe('transferStartHandler', () => {
 
     const workerContextFor = (workerSid: string) => ({
       fetch: workerFetchMocks[workerSid],
+      fetchWithHttpInfo: async () => ({
+        body: await workerFetchMocks[workerSid](),
+        headers: { etag: '"worker-etag"' },
+      }),
       update: mockWorkerUpdate,
       workerChannels: {
         get: () => ({
@@ -214,11 +218,6 @@ describe('transferStartHandler', () => {
           },
         },
       },
-      httpClient: {
-        lastResponse: {
-          headers: { etag: '"worker-etag"' },
-        },
-      } as any,
     };
 
     mockGetTwilioClient.mockResolvedValue(mockClient as twilio.Twilio);

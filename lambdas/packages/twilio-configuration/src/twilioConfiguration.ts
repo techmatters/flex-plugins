@@ -120,7 +120,17 @@ export const getServerlessBaseUrl = (accountSid: AccountSID): Promise<string> =>
 export const getDocsBucketName = (accountSid: AccountSID): Promise<string> =>
   getSsmParameter(`/${process.env.NODE_ENV}/s3/${accountSid}/docs_bucket_name`);
 
+const twilioClients = new Map<AccountSID, Twilio>();
+
 export const getTwilioClient = async (accountSid: AccountSID): Promise<Twilio> => {
+  const cachedClient = twilioClients.get(accountSid);
+  if (cachedClient) return cachedClient;
+
   const authToken = await getAccountAuthToken(accountSid);
-  return twilio(accountSid, authToken);
+  const client = twilio(accountSid, authToken);
+  const existingClient = twilioClients.get(accountSid);
+  if (existingClient) return existingClient;
+
+  twilioClients.set(accountSid, client);
+  return client;
 };
