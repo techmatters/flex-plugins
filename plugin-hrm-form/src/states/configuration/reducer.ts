@@ -28,6 +28,7 @@ import {
   SearchCasesSuccessAction,
 } from '../search/results';
 import { loadAseloTwilioConfigurationReducer } from './loadAseloTwilioConfiguration';
+import { populateCounselorsReducer } from './populateCounselors';
 
 export type QuickDialOption = { labelKey: string; phoneNumber: string };
 
@@ -66,6 +67,7 @@ export const initialState: ConfigurationState = {
 
 const boundChangeLanguageReducer = changeLanguageReducer(initialState);
 const boundLoadAseloTwilioConfiguration = loadAseloTwilioConfigurationReducer(initialState);
+const boundPopulateCounselors = populateCounselorsReducer(initialState);
 
 // eslint-disable-next-line import/no-unused-modules
 export function reduce(
@@ -77,20 +79,10 @@ export function reduce(
     | SearchContactsSuccessAction,
 ): ConfigurationState {
   inputState = boundLoadAseloTwilioConfiguration(inputState, action as any);
+  inputState = boundPopulateCounselors(inputState, action as any);
   const state = boundChangeLanguageReducer(inputState, action as any);
 
   switch (action.type) {
-    case t.POPULATE_COUNSELORS: {
-      const sortedList = action.counselorsList.sort((c1, c2) => c1.fullName.localeCompare(c2.fullName));
-      const counselorsHash = Object.fromEntries(sortedList.map(({ sid, fullName }) => [sid, fullName]));
-      return {
-        ...state,
-        counselors: {
-          list: sortedList,
-          hash: counselorsHash,
-        },
-      };
-    }
     case t.CHAT_CAPACITY_UPDATED: {
       return {
         ...state,

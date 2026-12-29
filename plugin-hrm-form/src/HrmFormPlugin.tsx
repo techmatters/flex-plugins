@@ -49,6 +49,7 @@ import { getPathFromUrl } from './states/routing/reducer';
 import { setUpCustomSideLinks } from './components/customSideLinks/setUpCustomSideLinks';
 import { setUpVoicemailComponents } from './voicemail/setUpVoicemailComponents';
 import { newLoadAseloTwilioConfigurationAsyncAction } from './states/configuration/loadAseloTwilioConfiguration';
+import { newPopulateCounselorsAsyncAction } from './states/configuration/populateCounselors';
 import asyncDispatch from './states/asyncDispatch';
 import { setUpTeamsView } from './setupTeamsView';
 
@@ -254,6 +255,7 @@ export default class HrmFormPlugin extends FlexPlugin {
     } catch (error) {
       console.warn('Failed to load private configuration, using default', error);
     }
+    asyncDispatch(manager.store.dispatch)(newPopulateCounselorsAsyncAction());
     // TODO(nick): Eventually remove this log line or set to debug.  Should we fail hard here?
     const { hrmBaseUrl } = config;
     console.info(`HRM URL: ${hrmBaseUrl}`);

@@ -22,7 +22,6 @@ import _ from 'lodash';
 
 import TaskView from './TaskView';
 import { Absolute } from '../styles';
-import { populateCounselorsState } from '../states/configuration/actions';
 import { RootState } from '../states';
 import { getOfflineContactTask, getOfflineContactTaskSid } from '../states/contacts/offlineContactTask';
 import { namespace } from '../states/storeNamespaces';
@@ -32,7 +31,6 @@ import { newLoadContactFromHrmForIncomingTaskAsyncAction } from '../states/conta
 import { getAseloFeatureFlags } from '../hrmConfig';
 import { selectAnyContactIsSaving } from '../states/contacts/selectContactSaveStatus';
 import selectCurrentOfflineContact from '../states/contacts/selectCurrentOfflineContact';
-import { populateCounselors } from '../services/twilioWorkerService';
 
 type Props = {
   task?: ITask;
@@ -59,21 +57,6 @@ const CustomCRMContainer: React.FC<Props> = ({ task }) => {
   });
 
   const { enable_confirm_on_browser_close: enableConfirmOnBrowserClose } = getAseloFeatureFlags();
-
-  useEffect(() => {
-    const fetchPopulateCounselors = async () => {
-      try {
-        // TODO (Steve): Migrate this to a single async action
-        const counselorsList = await populateCounselors();
-        dispatch(populateCounselorsState(counselorsList));
-      } catch (err) {
-        // TODO (Gian): probably we need to handle this in a nicer way
-        console.error(err.message);
-      }
-    };
-
-    fetchPopulateCounselors();
-  }, [dispatch]);
 
   useEffect(() => {
     if (!currentOfflineContact) {
