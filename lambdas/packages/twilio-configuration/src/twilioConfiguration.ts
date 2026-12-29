@@ -122,12 +122,16 @@ export const getDocsBucketName = (accountSid: AccountSID): Promise<string> =>
 
 const twilioClients = new Map<AccountSID, Twilio>();
 
+export const getPrivateTwilioClient = async (accountSid: AccountSID): Promise<Twilio> => {
+  const authToken = await getAccountAuthToken(accountSid);
+  return twilio(accountSid, authToken);
+};
+
 export const getTwilioClient = async (accountSid: AccountSID): Promise<Twilio> => {
   const cachedClient = twilioClients.get(accountSid);
   if (cachedClient) return cachedClient;
 
-  const authToken = await getAccountAuthToken(accountSid);
-  const client = twilio(accountSid, authToken);
+  const client = await getPrivateTwilioClient(accountSid);
   const existingClient = twilioClients.get(accountSid);
   if (existingClient) return existingClient;
 

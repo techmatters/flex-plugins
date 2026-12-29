@@ -19,16 +19,24 @@ import {
   isWaitingForTask,
   withAvailableWorkerForTask,
 } from '../../../src/task/assignSpecificTask';
-import { getTwilioClient, getWorkspaceSid } from '@tech-matters/twilio-configuration';
+import {
+  getPrivateTwilioClient,
+  getTwilioClient,
+  getWorkspaceSid,
+} from '@tech-matters/twilio-configuration';
 import { TEST_ACCOUNT_SID, TEST_WORKSPACE_SID } from '../../testTwilioValues';
 
 jest.mock('@tech-matters/twilio-configuration', () => ({
   getTwilioClient: jest.fn(),
+  getPrivateTwilioClient: jest.fn(),
   getWorkspaceSid: jest.fn(),
 }));
 
 const mockGetTwilioClient = getTwilioClient as jest.MockedFunction<
   typeof getTwilioClient
+>;
+const mockGetPrivateTwilioClient = getPrivateTwilioClient as jest.MockedFunction<
+  typeof getPrivateTwilioClient
 >;
 const mockGetWorkspaceSid = getWorkspaceSid as jest.MockedFunction<
   typeof getWorkspaceSid
@@ -203,6 +211,7 @@ describe('withAvailableWorkerForTask', () => {
       },
     };
     mockGetTwilioClient.mockResolvedValue(client as any);
+    mockGetPrivateTwilioClient.mockResolvedValue(client as any);
     return client;
   };
 

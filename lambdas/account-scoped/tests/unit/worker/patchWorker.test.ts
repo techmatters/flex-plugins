@@ -15,7 +15,10 @@
  */
 
 import { patchWorker } from '../../../src/worker/patchWorker';
-import { getTwilioClient, getWorkspaceSid } from '@tech-matters/twilio-configuration';
+import {
+  getPrivateTwilioClient,
+  getWorkspaceSid,
+} from '@tech-matters/twilio-configuration';
 import { isErr, isOk } from '@tech-matters/result-type';
 import {
   TEST_ACCOUNT_SID,
@@ -24,12 +27,12 @@ import {
 } from '../../testTwilioValues';
 
 jest.mock('@tech-matters/twilio-configuration', () => ({
-  getTwilioClient: jest.fn(),
+  getPrivateTwilioClient: jest.fn(),
   getWorkspaceSid: jest.fn(),
 }));
 
-const mockGetTwilioClient = getTwilioClient as jest.MockedFunction<
-  typeof getTwilioClient
+const mockGetPrivateTwilioClient = getPrivateTwilioClient as jest.MockedFunction<
+  typeof getPrivateTwilioClient
 >;
 const mockGetWorkspaceSid = getWorkspaceSid as jest.MockedFunction<
   typeof getWorkspaceSid
@@ -81,7 +84,7 @@ describe('patchWorker', () => {
       },
     };
 
-    mockGetTwilioClient.mockResolvedValue(mockClient as any);
+    mockGetPrivateTwilioClient.mockResolvedValue(mockClient as any);
     mockGetWorkspaceSid.mockResolvedValue(TEST_WORKSPACE_SID as any);
   });
 
@@ -90,6 +93,7 @@ describe('patchWorker', () => {
       const result = await patchWorker(TEST_ACCOUNT_SID, TEST_WORKER_SID, patchGenerator);
 
       expect(isOk(result)).toBe(true);
+      expect(mockGetPrivateTwilioClient).toHaveBeenCalledWith(TEST_ACCOUNT_SID);
     });
 
     it('should call the patchGenerator with the worker previous activitySid and parsed attributes', async () => {

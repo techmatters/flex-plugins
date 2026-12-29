@@ -16,6 +16,7 @@
 
 import { assignOfflineContactInitHandler } from '../../../src/task/assignOfflineContactInit';
 import {
+  getPrivateTwilioClient,
   getTwilioClient,
   getWorkspaceSid,
   getMasterWorkflowSid,
@@ -30,12 +31,16 @@ import {
 
 jest.mock('@tech-matters/twilio-configuration', () => ({
   getTwilioClient: jest.fn(),
+  getPrivateTwilioClient: jest.fn(),
   getWorkspaceSid: jest.fn(),
   getMasterWorkflowSid: jest.fn(),
 }));
 
 const mockGetTwilioClient = getTwilioClient as jest.MockedFunction<
   typeof getTwilioClient
+>;
+const mockGetPrivateTwilioClient = getPrivateTwilioClient as jest.MockedFunction<
+  typeof getPrivateTwilioClient
 >;
 const mockGetWorkspaceSid = getWorkspaceSid as jest.MockedFunction<
   typeof getWorkspaceSid
@@ -119,6 +124,7 @@ describe('assignOfflineContactInitHandler', () => {
     };
 
     mockGetTwilioClient.mockResolvedValue(mockClient as any);
+    mockGetPrivateTwilioClient.mockResolvedValue(mockClient as any);
   });
 
   it('should return 400 when targetSid is missing', async () => {

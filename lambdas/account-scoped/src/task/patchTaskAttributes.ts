@@ -15,7 +15,10 @@
  */
 
 import { AccountSID, TaskSID, WorkspaceSID } from '@tech-matters/twilio-types';
-import { getTwilioClient, getWorkspaceSid } from '@tech-matters/twilio-configuration';
+import {
+  getPrivateTwilioClient,
+  getWorkspaceSid,
+} from '@tech-matters/twilio-configuration';
 import type RestException from 'twilio/lib/base/RestException';
 import { ErrorResult, newErr, newOk, Result } from '@tech-matters/result-type';
 import { TaskInstance } from 'twilio/lib/rest/taskrouter/v1/workspace/task';
@@ -84,7 +87,7 @@ export const patchTaskAttributes = async (
   >
 > => {
   // Ensure we have a private Twilio client so the lastRequest check always returns the prior fetch request
-  const client = await getTwilioClient(accountSid);
+  const client = await getPrivateTwilioClient(accountSid);
   const workspaceSid: WorkspaceSID = await getWorkspaceSid(accountSid);
   console.debug(`[${accountSid}/${taskSid}] patchTaskAttributes: Patching task`, taskSid);
 
