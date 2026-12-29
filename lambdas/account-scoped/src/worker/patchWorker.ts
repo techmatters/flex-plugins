@@ -15,10 +15,7 @@
  */
 
 import { AccountSID, WorkerSID, WorkspaceSID } from '@tech-matters/twilio-types';
-import {
-  getPrivateTwilioClient,
-  getWorkspaceSid,
-} from '@tech-matters/twilio-configuration';
+import { getTwilioClient, getWorkspaceSid } from '@tech-matters/twilio-configuration';
 import type RestException from 'twilio/lib/base/RestException';
 import { ErrorResult, newErr, newOk, Result } from '@tech-matters/result-type';
 
@@ -114,20 +111,22 @@ export const patchWorker = async (
     PatchWorkerSuccessPayload
   >
 > => {
-  // Ensure we have a private Twilio client so the lastRequest check always returns the prior fetch request
-  const client = await getPrivateTwilioClient(accountSid);
+  const client = await getTwilioClient(accountSid);
   const workspaceSid: WorkspaceSID = await getWorkspaceSid(accountSid);
   console.info('Patching worker', workerSid);
 
   if (!workerSid) throw new Error('WorkerSid missing in event object');
 
   let worker;
+  let version: string | null;
 
   try {
-    worker = await client.taskrouter.v1
+    const response = await client.taskrouter.v1
       .workspaces(workspaceSid)
       .workers(workerSid)
-      .fetch();
+      .fetchWithHttpInfo();
+    worker = response.body;
+    version = response.headers?.etag || null;
   } catch (error) {
     const restError = error as RestException;
     if (restError.status === 404) {
@@ -147,20 +146,10 @@ export const patchWorker = async (
       });
     }
   }
-  // This is only safely the above fetch request if the client is private to this method
-  const { lastResponse } = client.httpClient;
-  let version: string | null = null;
-  if (!lastResponse) {
+  if (!version) {
     console.warn(
-      `[${accountSid}/${workerSid}] patchWorker: no lastRequest found on httpClient after fetch, optimistic locking will not be applied.`,
+      `[${accountSid}/${workerSid}] patchWorker: no etag header found on fetch response, optimistic locking will not be applied.`,
     );
-  } else {
-    version = typeof lastResponse.headers === 'object' ? lastResponse.headers.etag : null;
-    if (!version) {
-      console.warn(
-        `[${accountSid}/${workerSid}] patchWorker: no etag header found on lastRequest after fetch, optimistic locking will not be applied.`,
-      );
-    }
   }
 
   if (requireEtag && !version) {

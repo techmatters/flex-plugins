@@ -16,7 +16,7 @@
 
 import { getSsmParameter } from '@tech-matters/ssm-cache';
 import twilio from 'twilio';
-import { getPrivateTwilioClient, getTwilioClient } from '../../src/twilioConfiguration';
+import { getTwilioClient } from '../../src/twilioConfiguration';
 
 jest.mock('@tech-matters/ssm-cache', () => ({ getSsmParameter: jest.fn() }));
 jest.mock('twilio', () => ({ __esModule: true, default: jest.fn() }));
@@ -53,35 +53,6 @@ test('keeps clients for different accounts separate', async () => {
   expect(first).not.toBe(second);
   expect(await getTwilioClient('ACfirst')).toBe(first);
   expect(await getTwilioClient('ACsecond')).toBe(second);
-  expect(mockTwilio).toHaveBeenCalledTimes(2);
-});
-
-test('private clients are always new and do not affect the shared client', async () => {
-  const shared = await getTwilioClient('ACprivate');
-  const [first, second] = await Promise.all([
-    getPrivateTwilioClient('ACprivate'),
-    getPrivateTwilioClient('ACprivate'),
-  ]);
-
-  expect(first).not.toBe(second);
-  expect(first).not.toBe(shared);
-  expect(second).not.toBe(shared);
-  expect(await getTwilioClient('ACprivate')).toBe(shared);
-  expect(mockGetSsmParameter).toHaveBeenCalledTimes(3);
-  expect(mockGetSsmParameter).toHaveBeenCalledWith(
-    `/${process.env.NODE_ENV}/twilio/ACprivate/auth_token`,
-  );
-  expect(mockTwilio).toHaveBeenCalledTimes(3);
-  expect(mockTwilio).toHaveBeenCalledWith('ACprivate', 'test-token');
-});
-
-test('a private client created first is not cached', async () => {
-  const privateClient = await getPrivateTwilioClient('ACprivateFirst');
-  const shared = await getTwilioClient('ACprivateFirst');
-
-  expect(shared).not.toBe(privateClient);
-  expect(await getTwilioClient('ACprivateFirst')).toBe(shared);
-  expect(mockGetSsmParameter).toHaveBeenCalledTimes(2);
   expect(mockTwilio).toHaveBeenCalledTimes(2);
 });
 

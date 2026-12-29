@@ -20,7 +20,6 @@ import { FlexValidatedHttpRequest } from '../../../src/validation/flexToken';
 import { RecursivePartial } from '../RecursivePartial';
 import { isErr, isOk } from '@tech-matters/result-type';
 import {
-  getPrivateTwilioClient,
   getTwilioClient,
   getConversationsTransferWorkflow,
   getWorkspaceSid,
@@ -31,7 +30,6 @@ import { patchTaskAttributes } from '../../../src/task/patchTaskAttributes';
 
 jest.mock('@tech-matters/twilio-configuration', () => ({
   getTwilioClient: jest.fn(),
-  getPrivateTwilioClient: jest.fn(),
   getWorkspaceSid: jest.fn(),
   getConversationsTransferWorkflow: jest.fn(),
 }));
@@ -42,9 +40,6 @@ jest.mock('../../../src/task/patchTaskAttributes', () => ({
 
 const mockGetTwilioClient = getTwilioClient as jest.MockedFunction<
   typeof getTwilioClient
->;
-const mockGetPrivateTwilioClient = getPrivateTwilioClient as jest.MockedFunction<
-  typeof getPrivateTwilioClient
 >;
 const mockGetWorkspaceSid = getWorkspaceSid as jest.MockedFunction<
   typeof getWorkspaceSid
@@ -164,6 +159,10 @@ describe('transferStartHandler', () => {
 
     const workerContextFor = (workerSid: string) => ({
       fetch: workerFetchMocks[workerSid],
+      fetchWithHttpInfo: async () => ({
+        body: await workerFetchMocks[workerSid](),
+        headers: { etag: '"worker-etag"' },
+      }),
       update: mockWorkerUpdate,
       workerChannels: {
         get: () => ({
@@ -219,15 +218,9 @@ describe('transferStartHandler', () => {
           },
         },
       },
-      httpClient: {
-        lastResponse: {
-          headers: { etag: '"worker-etag"' },
-        },
-      } as any,
     };
 
     mockGetTwilioClient.mockResolvedValue(mockClient as twilio.Twilio);
-    mockGetPrivateTwilioClient.mockResolvedValue(mockClient as twilio.Twilio);
     mockGetWorkspaceSid.mockResolvedValue(TEST_WORKSPACE_SID);
     mockGetConversationsTransferWorkflow.mockResolvedValue('WWconversations');
   };

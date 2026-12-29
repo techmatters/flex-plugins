@@ -19,24 +19,16 @@ import {
   isWaitingForTask,
   withAvailableWorkerForTask,
 } from '../../../src/task/assignSpecificTask';
-import {
-  getPrivateTwilioClient,
-  getTwilioClient,
-  getWorkspaceSid,
-} from '@tech-matters/twilio-configuration';
+import { getTwilioClient, getWorkspaceSid } from '@tech-matters/twilio-configuration';
 import { TEST_ACCOUNT_SID, TEST_WORKSPACE_SID } from '../../testTwilioValues';
 
 jest.mock('@tech-matters/twilio-configuration', () => ({
   getTwilioClient: jest.fn(),
-  getPrivateTwilioClient: jest.fn(),
   getWorkspaceSid: jest.fn(),
 }));
 
 const mockGetTwilioClient = getTwilioClient as jest.MockedFunction<
   typeof getTwilioClient
->;
-const mockGetPrivateTwilioClient = getPrivateTwilioClient as jest.MockedFunction<
-  typeof getPrivateTwilioClient
 >;
 const mockGetWorkspaceSid = getWorkspaceSid as jest.MockedFunction<
   typeof getWorkspaceSid
@@ -189,7 +181,11 @@ describe('withAvailableWorkerForTask', () => {
       attributes: JSON.stringify(attributes),
     });
     const update = jest.fn().mockResolvedValue({});
-    return { fetch, update };
+    const fetchWithHttpInfo = async () => ({
+      body: await fetch(),
+      headers: { etag: '"worker-etag"' },
+    });
+    return { fetch, fetchWithHttpInfo, update };
   };
 
   const setUpClient = (workerContext: ReturnType<typeof createWorkerContext>) => {
@@ -204,14 +200,8 @@ describe('withAvailableWorkerForTask', () => {
           }),
         },
       },
-      httpClient: {
-        lastResponse: {
-          headers: { etag: '"worker-etag"' },
-        },
-      },
     };
     mockGetTwilioClient.mockResolvedValue(client as any);
-    mockGetPrivateTwilioClient.mockResolvedValue(client as any);
     return client;
   };
 
