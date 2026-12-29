@@ -29,11 +29,7 @@ export const populateCounselorsHandler: FlexValidatedHandler = async (
   const client = await getTwilioClient(accountSid);
   const workspaceSid = await getWorkspaceSid(accountSid);
   console.debug(`${logPrefix} Retrieving workers.`);
-  const workers = await client.taskrouter.v1
-    .workspaces(workspaceSid)
-    .workers.get('')
-    .fetchWithHttpInfo()
-    .list();
+  const workers = await client.taskrouter.v1.workspaces(workspaceSid).workers.list();
   console.debug(`${logPrefix} Retrieved ${workers.length} workers`);
 
   const withHelpline = workers.map(w => {
