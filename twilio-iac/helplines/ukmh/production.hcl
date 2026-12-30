@@ -30,5 +30,16 @@ locals {
       }
     }
     get_profile_flags_for_identifier_base_url = "https://hrm-production-eu.tl.techmatters.org/lambda/twilio/account-scoped"
+
+    # Okta SAML app for this environment (okta-app stage). See twilio-iac/docs/okta.md
+    okta_app = {
+      import_existing = true
+      tech_matters_groups = [
+        "Tech Matters - Production",
+        "MHI_PeerChat_PeerChatSupporter",
+        "MHI_PeerChat_Supervisor",
+        "MHI_PeerChat_SafeguardingOfficer",
+      ]
+    }
   }
 }

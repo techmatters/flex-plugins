@@ -64,5 +64,14 @@ locals {
       }
     }
     get_profile_flags_for_identifier_base_url = "https://hrm-production.tl.techmatters.org/lambda/twilio/account-scoped"
+
+    # Okta SAML app for this environment (okta-app stage). See twilio-iac/docs/okta.md
+    okta_app = {
+      import_existing = true
+      extra_attribute_statements = [
+        { name = "ac_hostname", legacy = "user.acHostName", federated = "user.profile.acHostName" },
+        { name = "ac_enabled.boolean", legacy = "user.acEnabled", federated = "user.profile.acEnabled" },
+      ]
+    }
   }
 }
