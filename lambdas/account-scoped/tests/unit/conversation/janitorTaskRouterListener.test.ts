@@ -35,6 +35,7 @@ import {
 } from '../../../src/taskrouter/eventTypes';
 import { getCurrentDefinitionVersion } from '../../../src/hrm/formDefinitionsCache';
 import { isAseloCustomChannelType } from '@tech-matters/twilio-types';
+import { newErr, newOk } from '@tech-matters/result-type';
 
 jest.mock('../../../src/conversation/chatChannelJanitor', () => ({
   chatChannelJanitor: jest.fn(),
@@ -102,7 +103,7 @@ describe('janitorTaskRouterListener', () => {
       message: 'done',
       result: { message: 'done' } as any,
     });
-    mockHasTaskControl.mockResolvedValue(true);
+    mockHasTaskControl.mockResolvedValue(newOk(true));
     mockIsChatCaptureControlTask.mockReturnValue(false);
     mockIsAseloCustomChannelType.mockReturnValue(false);
     mockGetCurrentDefinitionVersion.mockResolvedValue({} as any);
@@ -153,7 +154,7 @@ describe('janitorTaskRouterListener', () => {
 
   test('custom channel task on TASK_DELETED - calls chatChannelJanitor for channelSid', async () => {
     mockIsChatCaptureControlTask.mockReturnValue(false);
-    mockHasTaskControl.mockResolvedValue(true);
+    mockHasTaskControl.mockResolvedValue(newOk(true));
     mockIsAseloCustomChannelType.mockReturnValue(true);
 
     await handleEvent(
@@ -169,7 +170,7 @@ describe('janitorTaskRouterListener', () => {
 
   test('custom channel task but not in task control - skips chatChannelJanitor', async () => {
     mockIsChatCaptureControlTask.mockReturnValue(false);
-    mockHasTaskControl.mockResolvedValue(false);
+    mockHasTaskControl.mockResolvedValue(newOk(false));
     mockIsAseloCustomChannelType.mockReturnValue(true);
 
     await handleEvent(
@@ -186,7 +187,7 @@ describe('janitorTaskRouterListener', () => {
       feature_flags: { use_twilio_lambda_janitor: true, enable_post_survey: false },
     });
     mockIsChatCaptureControlTask.mockReturnValue(false);
-    mockHasTaskControl.mockResolvedValue(true);
+    mockHasTaskControl.mockResolvedValue(newOk(true));
     mockIsAseloCustomChannelType.mockReturnValue(false);
 
     await handleEvent(newEventFields('chat', TASK_WRAPUP), TEST_ACCOUNT_SID, client);
@@ -202,7 +203,7 @@ describe('janitorTaskRouterListener', () => {
       feature_flags: { use_twilio_lambda_janitor: true, enable_post_survey: true },
     });
     mockIsChatCaptureControlTask.mockReturnValue(false);
-    mockHasTaskControl.mockResolvedValue(true);
+    mockHasTaskControl.mockResolvedValue(newOk(true));
     mockIsAseloCustomChannelType.mockReturnValue(false);
     mockGetCurrentDefinitionVersion.mockResolvedValue({
       insights: { postSurveySpecs: [{ taskChannelUniqueName: 'survey' }] },
@@ -218,7 +219,7 @@ describe('janitorTaskRouterListener', () => {
       feature_flags: { use_twilio_lambda_janitor: true, enable_post_survey: true },
     });
     mockIsChatCaptureControlTask.mockReturnValue(false);
-    mockHasTaskControl.mockResolvedValue(true);
+    mockHasTaskControl.mockResolvedValue(newOk(true));
     mockIsAseloCustomChannelType.mockReturnValue(false);
     mockGetCurrentDefinitionVersion.mockResolvedValue({} as any);
 
@@ -270,7 +271,7 @@ describe('janitorTaskRouterListener', () => {
     });
 
     test('TASK_CANCELED but not in task control (e.g. rejected transfer) - skips chatChannelJanitor', async () => {
-      mockHasTaskControl.mockResolvedValue(false);
+      mockHasTaskControl.mockResolvedValue(newOk(false));
 
       await handleEvent(newEventFields('chat', TASK_CANCELED), TEST_ACCOUNT_SID, client);
 
@@ -292,11 +293,24 @@ describe('janitorTaskRouterListener', () => {
       feature_flags: { use_twilio_lambda_janitor: true, enable_post_survey: false },
     });
     mockIsChatCaptureControlTask.mockReturnValue(false);
-    mockHasTaskControl.mockResolvedValue(false);
+    mockHasTaskControl.mockResolvedValue(newOk(false));
 
     await handleEvent(newEventFields('chat', TASK_WRAPUP), TEST_ACCOUNT_SID, client);
 
     expect(mockChatChannelJanitor).not.toHaveBeenCalled();
+  });
+
+  test('task no longer exists - calls chatChannelJanitor', async () => {
+    mockHasTaskControl.mockResolvedValue(
+      newErr({ message: 'Task not found', error: 'TaskNotFound' }),
+    );
+
+    await handleEvent(newEventFields('chat', TASK_WRAPUP), TEST_ACCOUNT_SID, client);
+
+    expect(mockChatChannelJanitor).toHaveBeenCalledWith(TEST_ACCOUNT_SID, {
+      channelSid: TEST_CHANNEL_SID,
+      conversationSid: TEST_CONVERSATION_SID,
+    });
   });
 
   test('chatChannelJanitor throws - error is re-thrown', async () => {
@@ -304,7 +318,7 @@ describe('janitorTaskRouterListener', () => {
       feature_flags: { use_twilio_lambda_janitor: true, enable_post_survey: false },
     });
     mockIsChatCaptureControlTask.mockReturnValue(false);
-    mockHasTaskControl.mockResolvedValue(true);
+    mockHasTaskControl.mockResolvedValue(newOk(true));
     const error = new Error('Janitor failed');
     mockChatChannelJanitor.mockRejectedValue(error);
 

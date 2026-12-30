@@ -61,7 +61,7 @@ const isHandledByOtherListener = async (
     );
     return false;
   }
-  if (res.data) {
+  if (!res.data) {
     console.debug(
       'isHandledByOtherListener? - Yes, does not have task control',
       taskAttributes,
