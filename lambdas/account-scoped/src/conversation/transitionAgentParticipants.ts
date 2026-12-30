@@ -21,7 +21,6 @@ import { newErr, newOk, isErr } from '@tech-matters/result-type';
 import { FlexValidatedHandler, isSupervisor } from '../validation/flexToken';
 import {
   getTaskAndReservations,
-  isTaskNotFoundErrorResult,
   VALID_RESERVATION_STATUSES_FOR_TASK_OWNER,
 } from '../task/getTaskAndReservations';
 import { transitionAgentParticipants } from './interactionChannelParticipants';
@@ -45,10 +44,7 @@ export const transitionAgentParticipantsHandler: FlexValidatedHandler = async (
 
   const lookupResult = await getTaskAndReservations(accountSid, taskSid, tokenResult);
   if (isErr(lookupResult)) {
-    return newHttpErrorResult(
-      lookupResult.error.cause,
-      isTaskNotFoundErrorResult(lookupResult) ? 404 : 500,
-    );
+    return newHttpErrorResult(lookupResult.message, 404);
   }
 
   const { task, reservations } = lookupResult.unwrap();
