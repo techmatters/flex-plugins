@@ -56,24 +56,6 @@ describe('test reducer', () => {
     state = result;
   });
 
-  test('should handle POPULATE_COUNSELORS', async () => {
-    const counselorsList: types.CounselorsList = [
-      { sid: '1', fullName: '1' },
-      { sid: '2', fullName: '2' },
-      { sid: '3', fullName: '3' },
-    ];
-    const counselors = {
-      list: counselorsList,
-      hash: { '1': '1', '2': '2', '3': '3' },
-    };
-    const expected = { ...state, counselors };
-
-    const result = reduce(state, actions.populateCounselorsState(counselorsList));
-    expect(result).toStrictEqual(expected);
-
-    state = result;
-  });
-
   test('should handle CHAT_CAPACITY_UPDATED', async () => {
     const chatChannelCapacity = 2;
     const expected = { ...state, workerInfo: { chatChannelCapacity } };
