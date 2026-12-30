@@ -15,7 +15,7 @@
     "mockttp": "^3.15.5",
     "ts-jest": "^29.4.11",
     "ts-node": "^10.9.1",
-    "undici": "^7.30.1"
+    "undici": "^7.30.5"
   },
   "scripts": {
     "docker:build": "docker build -t account-scoped --build-arg lambda_name=account-scoped --build-arg lambda_dir=. -f ../Dockerfile ../",
@@ -28,10 +28,10 @@
     "@aws-sdk/client-lex-runtime-v2": "^3.1045.0",
     "@aws-sdk/client-ssm": "^3.1045.0",
     "@tech-matters/configuration": "^1.0.0",
-    "@tech-matters/s3": "^1.0.0",
     "@tech-matters/hrm-form-definitions": "^1.0.0",
     "@tech-matters/hrm-types": "^1.0.0",
     "@tech-matters/result-type": "^1.0.0",
+    "@tech-matters/s3": "^1.0.0",
     "@tech-matters/scheduled-jobs": "^1.0.0",
     "@tech-matters/ssm-cache": "^1.0.0",
     "@tech-matters/twilio-configuration": "^1.0.0",
