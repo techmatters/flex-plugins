@@ -15,7 +15,9 @@
  */
 import { Twilio } from 'twilio';
 import { getWorkspaceSid } from '@tech-matters/twilio-configuration';
-import { AccountSID } from '@tech-matters/twilio-types';
+import { AccountSID, TaskSID } from '@tech-matters/twilio-types';
+import { getTask } from '../task/getTaskAndReservations';
+import { newErr, newOk, Result } from '@tech-matters/result-type';
 
 // TODO: unify with Flex
 export type TransferMeta = {
@@ -38,18 +40,22 @@ export const hasTaskControl = async ({
   accountSid,
 }: {
   client: Twilio;
-  taskSid: string;
+  taskSid: TaskSID;
   accountSid: AccountSID;
-}) => {
+}): Promise<Result<'TaskNotFound', boolean>> => {
+  const logPrefix = `[hasTaskControl ${accountSid}/${taskSid}]:`;
   const workspaceSid = await getWorkspaceSid(accountSid);
-  const task = await client.taskrouter.v1.workspaces
-    .get(workspaceSid)
-    .tasks.get(taskSid)
-    .fetch();
+  const task = await getTask(accountSid, taskSid);
+  if (!task) {
+    console.warn(
+      `${logPrefix} Task not found, returning false since you can't control a non existent task`,
+    );
+    return newErr({ message: `${logPrefix} Task not found`, error: 'TaskNotFound' });
+  }
   const taskAttributes = JSON.parse(task.attributes);
   if (!hasTransferStarted(taskAttributes)) {
-    console.debug('hasTaskControl? Yes - Transfer has not started');
-    return true;
+    console.debug(`${logPrefix} Yes - Transfer has not started`);
+    return newOk(true);
   }
   const reservations = await client.taskrouter.v1.workspaces
     .get(workspaceSid)
@@ -64,5 +70,5 @@ export const hasTaskControl = async ({
     } (taskAttributes.transferMeta?.sidWithTaskControl) IN (${reservations.map(r => r.sid)})`,
   );
   console.debug('hasTaskControl? transferMeta:', taskAttributes.transferMeta);
-  return res;
+  return newOk(res);
 };
