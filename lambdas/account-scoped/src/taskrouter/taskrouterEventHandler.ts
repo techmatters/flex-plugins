@@ -56,13 +56,21 @@ export const handleTaskRouterEvent: AccountScopedHandler = async (
   console.info(
     `Handling task router event: ${body.EventType} for account: ${accountSid} - executing ${handlers.length} registered handlers.`,
   );
+  const overallStart = performance.now();
   await Promise.all(
-    handlers.map(async handler =>
-      handler(body, accountSid, await getTwilioClient(accountSid)),
-    ),
+    handlers.map(async (handler, idx) => {
+      console.debug(
+        `Executing task router ${body.EventType} handler '${handler.name || 'anonymous handler'}' (registration index ${idx}) started.`,
+      );
+      const handlerStart = performance.now();
+      await handler(body, accountSid, await getTwilioClient(accountSid));
+      console.debug(
+        `Executed task router ${body.EventType} handler '${handler.name || 'anonymous handler'}' (registration index ${idx}) took ${(performance.now() - handlerStart).toFixed(2)}.`,
+      );
+    }),
   );
   console.debug(
-    `Successfully executed ${handlers.length} registered handlers task router event: ${body.EventType} for account: ${accountSid}.`,
+    `Successfully executed ${handlers.length} registered handlers task router event: ${body.EventType} for account: ${accountSid}. Took ${(performance.now() - overallStart).toFixed(2)}.`,
   );
   return newOk({});
 };

@@ -93,28 +93,31 @@ const deactivateConversation = async (
   accountSid: AccountSID,
   conversationSid: ConversationSID,
 ) => {
+  const logPrefix = `[chatChannelJanitor - ${accountSid} / ${conversationSid}]`;
   const client = await getTwilioClient(accountSid);
+
+  console.debug(`${logPrefix} Fetching candidate conversation for deactivation`);
   const conversation = await client.conversations.v1.conversations
     .get(conversationSid)
     .fetch();
-
+  console.debug(
+    `${logPrefix} Fetched candidate conversation for deactivation, state: ${conversation.state}`,
+  );
   if (conversation.state !== 'closed') {
     console.info(
-      `[chatChannelJanitor - ${accountSid} / ${conversationSid}] Attempting to deactivate ${conversation.state} conversation`,
+      `${logPrefix} Attempting to deactivate ${conversation.state} conversation`,
       conversationSid,
     );
     const updated = await conversation.update({
       state: 'closed',
       xTwilioWebhookEnabled: 'true',
     });
-    console.debug(
-      `[chatChannelJanitor - ${accountSid} / ${conversationSid}] Completed deactivating conversation`,
-    );
+    console.debug(`${logPrefix} Completed deactivating conversation`);
     return { message: 'Conversation deactivated', updated };
   }
 
   console.debug(
-    `[chatChannelJanitor - ${accountSid} / ${conversationSid}] Conversation already closed, no deactivation required`,
+    `${logPrefix} Conversation already closed, no deactivation required`,
     conversationSid,
   );
   return { message: `Conversation already closed, event ignored` };
