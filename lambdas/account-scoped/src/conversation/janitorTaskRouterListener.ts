@@ -18,7 +18,7 @@ import {
   registerTaskRouterEventHandler,
   TaskRouterEventHandler,
 } from '../taskrouter/taskrouterEventHandler';
-import { AccountSID } from '@tech-matters/twilio-types';
+import { AccountSID, TaskSID } from '@tech-matters/twilio-types';
 import { Twilio } from 'twilio';
 import {
   EventType,
@@ -36,6 +36,7 @@ import { isChatCaptureControlTask } from '../channelCapture/channelCaptureHandle
 import { ChatChannelSID, ConversationSID } from '@tech-matters/twilio-types';
 import { getCurrentDefinitionVersion } from '../hrm/formDefinitionsCache';
 import { ChannelType, isAseloCustomChannelType } from '@tech-matters/twilio-types';
+import { isErr } from '@tech-matters/result-type';
 
 const isCleanupBotCapture = (
   eventType: EventType,
@@ -45,30 +46,38 @@ const isCleanupBotCapture = (
 const isHandledByOtherListener = async (
   client: Twilio,
   accountSid: AccountSID,
-  taskSid: string,
+  taskSid: TaskSID,
   taskAttributes: { isChatCaptureControl?: boolean },
 ) => {
   if (isChatCaptureControlTask(taskAttributes)) {
     console.debug('isHandledByOtherListener? - Yes, isChatCaptureControl');
     return true;
   }
-  const res = !(await hasTaskControl({ client, accountSid, taskSid }));
-  if (res) {
+  const res = await hasTaskControl({ client, accountSid, taskSid });
+  if (isErr(res)) {
+    console.debug(
+      'isHandledByOtherListener? - No, task could no longer be found',
+      taskAttributes,
+    );
+    return false;
+  }
+  if (!res.data) {
     console.debug(
       'isHandledByOtherListener? - Yes, does not have task control',
       taskAttributes,
     );
-  } else {
-    console.debug('isHandledByOtherListener? - No, not handled by other listener');
+    return true;
   }
-  return res;
+  console.debug('isHandledByOtherListener? - No, not handled by other listener');
+
+  return false;
 };
 
 const isCleanupCustomChannel = async (
   eventType: EventType,
   client: Twilio,
   accountSid: AccountSID,
-  taskSid: string,
+  taskSid: TaskSID,
   taskAttributes: {
     channelType?: ChannelType;
     customChannelType?: ChannelType;
@@ -87,11 +96,6 @@ const isCleanupCustomChannel = async (
     taskAttributes.customChannelType || taskAttributes.channelType,
   );
 };
-
-const wait = (ms: number): Promise<void> =>
-  new Promise(resolve => {
-    setTimeout(resolve, ms);
-  });
 
 const janitorHandler: TaskRouterEventHandler = async (
   event: EventFields,
@@ -132,8 +136,6 @@ const janitorHandler: TaskRouterEventHandler = async (
     const { channelSid, conversationSid } = taskAttributes;
 
     if (isCleanupBotCapture(eventType, taskAttributes)) {
-      await wait(3000);
-
       await chatChannelJanitor(accountSid, {
         channelSid: channelSid as ChatChannelSID,
         conversationSid: conversationSid as ConversationSID,
@@ -146,7 +148,13 @@ const janitorHandler: TaskRouterEventHandler = async (
     }
 
     if (
-      await isCleanupCustomChannel(eventType, client, accountSid, taskSid, taskAttributes)
+      await isCleanupCustomChannel(
+        eventType,
+        client,
+        accountSid,
+        taskSid as TaskSID,
+        taskAttributes,
+      )
     ) {
       console.debug(
         `JanitorListener: handling custom channel clean up for account ${accountSid}, task ${taskSid}`,

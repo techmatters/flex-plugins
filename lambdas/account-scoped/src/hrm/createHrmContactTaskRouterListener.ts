@@ -319,6 +319,7 @@ export const handleEvent = async (
   await patchTaskAttributes(accountSid, taskSid, currentTaskAttributes => ({
     ...currentTaskAttributes,
     contactId: id.toString(),
+    hrmAccountId,
     outboundVoiceTaskStartMillis: isOutboundVoiceTask
       ? timeOfContactDate.getTime()
       : null,

@@ -13,7 +13,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see https://www.gnu.org/licenses/.
  */
-
+import { Agent, setGlobalDispatcher } from 'undici';
 import qs from 'querystring';
 import type { ALBEvent, ALBResult } from 'aws-lambda';
 import { lookupRoute } from './router';
@@ -25,6 +25,9 @@ import {
   okTextResponse,
   okXmlResponse,
 } from './albResponses';
+
+// Use HTTP/2, this optimizes loading form definitions
+setGlobalDispatcher(new Agent({ allowH2: true }));
 
 const parseBody = ({
   body,

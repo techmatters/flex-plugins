@@ -24,11 +24,13 @@ export const populateCounselorsHandler: FlexValidatedHandler = async (
   accountSid: AccountSID,
 ) => {
   const { helpline } = event as { helpline?: string };
+  const logPrefix = `[populateCounselorsHandler ${accountSid}/${helpline}]:`;
 
   const client = await getTwilioClient(accountSid);
   const workspaceSid = await getWorkspaceSid(accountSid);
-
+  console.debug(`${logPrefix} Retrieving workers.`);
   const workers = await client.taskrouter.v1.workspaces(workspaceSid).workers.list();
+  console.debug(`${logPrefix} Retrieved ${workers.length} workers`);
 
   const withHelpline = workers.map(w => {
     const attributes = JSON.parse(w.attributes);
@@ -39,14 +41,23 @@ export const populateCounselorsHandler: FlexValidatedHandler = async (
     };
   });
 
+  console.debug(
+    `${logPrefix} Enhanced ${withHelpline.length} worker records with helpline.`,
+  );
   if (helpline) {
     const filtered = withHelpline.filter(
       w => w.helpline === helpline || w.helpline === '' || w.helpline === undefined,
     );
     const workerSummaries = filtered.map(({ fullName, sid }) => ({ fullName, sid }));
+
+    console.debug(
+      `${logPrefix} Returning ${workerSummaries.length} filtered worker summaries.`,
+    );
     return newOk({ workerSummaries });
   }
 
   const workerSummaries = withHelpline.map(({ fullName, sid }) => ({ fullName, sid }));
+
+  console.debug(`${logPrefix} Returning ${workerSummaries.length} worker summaries.`);
   return newOk({ workerSummaries });
 };

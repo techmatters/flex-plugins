@@ -20,7 +20,7 @@ import {
   TokenValidatorResponse,
 } from '../validation/flexToken';
 import type { AccountSID, TaskSID } from '@tech-matters/twilio-types';
-import { ErrorResult, isErr, newErr, newOk, Result } from '@tech-matters/result-type';
+import { isErr, newErr, newOk, Result } from '@tech-matters/result-type';
 import type { HttpError } from '../httpTypes';
 import { getTwilioClient, getWorkspaceSid } from '@tech-matters/twilio-configuration';
 import { newMissingParameterResult } from '../httpErrors';
@@ -31,15 +31,7 @@ import type {
 import type { TaskInstance } from 'twilio/lib/rest/taskrouter/v1/workspace/task';
 import type RestException from 'twilio/lib/base/RestException';
 
-type TaskNotFoundErrorResultPayload = { type: 'TaskNotFoundError'; cause: Error };
-
-type UnknownErrorResultPayload = { type: 'UnknownError'; cause: Error };
-
-export const isTaskNotFoundErrorResult = (
-  result: Result<unknown, unknown>,
-): result is ErrorResult<TaskNotFoundErrorResultPayload> =>
-  isErr(result) &&
-  (result.error as TaskNotFoundErrorResultPayload).type === 'TaskNotFoundError';
+type TaskNotFoundErrorResultPayload = { type: 'TaskNotFoundError' };
 
 // Reservation statuses valid for a worker considered to be an 'owner' of a task
 export const VALID_RESERVATION_STATUSES_FOR_TASK_OWNER: ReservationStatus[] = [
@@ -48,13 +40,33 @@ export const VALID_RESERVATION_STATUSES_FOR_TASK_OWNER: ReservationStatus[] = [
   'accepted',
 ];
 
+export const getTask = async (
+  accountSid: AccountSID,
+  taskSid: TaskSID,
+): Promise<TaskInstance | null> => {
+  const client = await getTwilioClient(accountSid);
+  const workspaceSid = await getWorkspaceSid(accountSid);
+  try {
+    return await client.taskrouter.v1.workspaces
+      .get(workspaceSid)
+      .tasks.get(taskSid)
+      .fetch();
+  } catch (error) {
+    const restError = error as RestException;
+    if (restError.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+};
+
 export const getTaskAndReservations = async (
   accountSid: AccountSID,
   taskSid: TaskSID,
   tokenResult: TokenValidatorResponse,
 ): Promise<
   Result<
-    TaskNotFoundErrorResultPayload | UnknownErrorResultPayload,
+    TaskNotFoundErrorResultPayload,
     { task: TaskInstance; reservations: ReservationInstance[] | undefined }
   >
 > => {
@@ -89,26 +101,14 @@ export const getTaskAndReservations = async (
     console.error(`Failed to fetch reservations for task ${taskSid}:`, err);
   }
 
-  try {
-    const task = await client.taskrouter.v1.workspaces
-      .get(workspaceSid)
-      .tasks.get(taskSid)
-      .fetch();
-
-    return newOk({ task, reservations });
-  } catch (err: any) {
-    const restError = err as RestException;
-    if (restError.status === 404) {
-      return newErr<TaskNotFoundErrorResultPayload>({
-        message: `Task with sid ${taskSid} not found`,
-        error: { type: 'TaskNotFoundError', cause: err } as const,
-      });
-    }
-    return newErr<UnknownErrorResultPayload>({
-      message: err.message,
-      error: { type: 'UnknownError', cause: err } as const,
+  const task = await getTask(accountSid, taskSid);
+  if (!task)
+    return newErr<TaskNotFoundErrorResultPayload>({
+      message: `Task with sid ${taskSid} not found`,
+      error: { type: 'TaskNotFoundError' } as const,
     });
-  }
+
+  return newOk({ task, reservations });
 };
 
 export const getTaskAndReservationsHandler: FlexValidatedHandler = async (
@@ -127,8 +127,7 @@ export const getTaskAndReservationsHandler: FlexValidatedHandler = async (
     return newErr<HttpError>({
       message: result.message,
       error: {
-        statusCode: isTaskNotFoundErrorResult(result) ? 404 : 500,
-        cause: result.error.cause,
+        statusCode: 404,
       },
     });
   }

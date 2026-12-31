@@ -21,7 +21,6 @@ import { isErr, isOk } from '@tech-matters/result-type';
 import { getTwilioClient } from '@tech-matters/twilio-configuration';
 import {
   getTaskAndReservations,
-  isTaskNotFoundErrorResult,
   VALID_RESERVATION_STATUSES_FOR_TASK_OWNER,
 } from './getTaskAndReservations';
 import { updateTaskAndCallStatus } from './updateTaskAndCall';
@@ -40,10 +39,7 @@ export const completeTaskAssignmentHandler: FlexValidatedHandler = async (
 
   const lookupResult = await getTaskAndReservations(accountSid, taskSid, tokenResult);
   if (isErr(lookupResult)) {
-    return newHttpErrorResult(
-      lookupResult.error.cause,
-      isTaskNotFoundErrorResult(lookupResult) ? 404 : 500,
-    );
+    return newHttpErrorResult(lookupResult.message, 404);
   }
   const { task, reservations } = lookupResult.unwrap();
   if (!isSupervisor(tokenResult) && !reservations?.length) {

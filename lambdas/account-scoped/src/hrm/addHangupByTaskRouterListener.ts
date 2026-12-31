@@ -38,7 +38,7 @@ export const handleEvent = async (
   accountSid: AccountSID,
   client: Twilio,
 ): Promise<void> => {
-  const { conversations, contactId } = JSON.parse(taskAttributesString);
+  const { conversations, contactId, hrmAccountId } = JSON.parse(taskAttributesString);
   const hangUpBy = conversations?.hang_up_by;
   const {
     hrm_api_version: hrmApiVersion,
@@ -56,7 +56,7 @@ export const handleEvent = async (
     const responseResult = await patchOnInternalHrmEndpoint<
       { rawJson: Partial<HrmContactRawJson> },
       HrmContact
-    >(inferHrmAccountId(accountSid, workerName), hrmApiVersion, `contacts/${contactId}`, {
+    >(hrmAccountId ?? inferHrmAccountId(accountSid, workerName), hrmApiVersion, `contacts/${contactId}`, {
       rawJson: {
         hangUpBy,
       },

@@ -30,15 +30,11 @@ jest.mock('../../../src/conversation/interactionChannelParticipants', () => ({
 
 jest.mock('../../../src/task/getTaskAndReservations', () => ({
   getTaskAndReservations: jest.fn(),
-  isTaskNotFoundErrorResult: jest.fn(),
   VALID_RESERVATION_STATUSES_FOR_TASK_OWNER: ['accepted', 'wrapping', 'completed'],
 }));
 
 import { transitionAgentParticipants } from '../../../src/conversation/interactionChannelParticipants';
-import {
-  getTaskAndReservations,
-  isTaskNotFoundErrorResult,
-} from '../../../src/task/getTaskAndReservations';
+import { getTaskAndReservations } from '../../../src/task/getTaskAndReservations';
 
 const mockGetTwilioClient = getTwilioClient as jest.MockedFunction<
   typeof getTwilioClient
@@ -47,9 +43,6 @@ const mockTransitionAgentParticipants =
   transitionAgentParticipants as jest.MockedFunction<typeof transitionAgentParticipants>;
 const mockGetTaskAndReservations = getTaskAndReservations as jest.MockedFunction<
   typeof getTaskAndReservations
->;
-const mockIsTaskNotFoundErrorResult = isTaskNotFoundErrorResult as jest.MockedFunction<
-  typeof isTaskNotFoundErrorResult
 >;
 
 const FLEX_INTERACTION_SID = 'KDtest';
@@ -92,7 +85,6 @@ describe('transitionAgentParticipantsHandler', () => {
     jest.clearAllMocks();
     mockGetTwilioClient.mockResolvedValue({} as any);
     mockTransitionAgentParticipants.mockResolvedValue(undefined);
-    mockIsTaskNotFoundErrorResult.mockReturnValue(false);
     mockGetTaskAndReservations.mockResolvedValue(
       newOk({
         task: { attributes: JSON.stringify(MOCK_TASK_ATTRIBUTES) } as any,
@@ -133,10 +125,9 @@ describe('transitionAgentParticipantsHandler', () => {
     mockGetTaskAndReservations.mockResolvedValue(
       newErr({
         message: 'Task not found',
-        error: { type: 'TaskNotFoundError', cause: new Error('not found') },
+        error: { type: 'TaskNotFoundError' },
       }),
     );
-    mockIsTaskNotFoundErrorResult.mockReturnValue(true);
 
     const result = await transitionAgentParticipantsHandler(
       createMockRequest({ taskSid: TEST_TASK_SID, targetStatus: 'closed' }),
@@ -150,24 +141,16 @@ describe('transitionAgentParticipantsHandler', () => {
     expect(mockTransitionAgentParticipants).not.toHaveBeenCalled();
   });
 
-  test('task lookup fails with unknown error - returns 500', async () => {
-    mockGetTaskAndReservations.mockResolvedValue(
-      newErr({
-        message: 'Unknown error',
-        error: { type: 'UnknownError', cause: new Error('unknown') },
-      }),
-    );
-    mockIsTaskNotFoundErrorResult.mockReturnValue(false);
+  test('task lookup throws an unexpected error - propagates it', async () => {
+    const error = new Error('Unknown error');
+    mockGetTaskAndReservations.mockRejectedValue(error);
 
-    const result = await transitionAgentParticipantsHandler(
-      createMockRequest({ taskSid: TEST_TASK_SID, targetStatus: 'closed' }),
-      TEST_ACCOUNT_SID,
-    );
-
-    expect(isErr(result)).toBe(true);
-    if (isErr(result)) {
-      expect(result.error.statusCode).toBe(500);
-    }
+    await expect(
+      transitionAgentParticipantsHandler(
+        createMockRequest({ taskSid: TEST_TASK_SID, targetStatus: 'closed' }),
+        TEST_ACCOUNT_SID,
+      ),
+    ).rejects.toBe(error);
     expect(mockTransitionAgentParticipants).not.toHaveBeenCalled();
   });
 

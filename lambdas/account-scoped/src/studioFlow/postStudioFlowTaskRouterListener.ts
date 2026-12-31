@@ -29,7 +29,7 @@ import { patchTaskAttributes } from '../task/patchTaskAttributes';
 import { getTaskLanguage } from '../task/taskLanguage';
 import { getTwilioClient, getWorkspaceSid } from '@tech-matters/twilio-configuration';
 import { AccountScopedHandler } from '../httpTypes';
-import { newOk } from '@tech-matters/result-type';
+import { isOk, newOk } from '@tech-matters/result-type';
 import { hasTaskControl } from '../transfer/hasTaskControl';
 
 // TODO: factor out
@@ -68,12 +68,19 @@ const triggerPostStudioFlow = async ({
   const client = await getTwilioClient(accountSid);
   const logPrefix = `[Post Survey Studio Flow - ${accountSid}/${taskSid}]:`;
   const isOutbound = taskAttributes.direction === 'outbound';
+  let shouldHandle = false;
+  if (isTriggerPostStudioFlow({ taskAttributes })) {
+    if (taskChannelUniqueName === 'voice') {
+      shouldHandle = true;
+    } else {
+      const result = await hasTaskControl({ client, accountSid, taskSid });
+      if (isOk(result) && result.unwrap()) {
+        shouldHandle = true;
+      }
+    }
+  }
   try {
-    if (
-      isTriggerPostStudioFlow({ taskAttributes }) &&
-      (taskChannelUniqueName === 'voice' ||
-        (await hasTaskControl({ client, accountSid, taskSid })))
-    ) {
+    if (shouldHandle) {
       console.info(`${logPrefix} Handling post studio flow trigger...`);
       console.debug('[SENSITIVE] taskAttributes', taskAttributes);
 
