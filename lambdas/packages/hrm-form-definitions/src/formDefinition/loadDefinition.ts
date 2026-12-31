@@ -120,15 +120,28 @@ const fetchDefinitionGivenConfig = async <T>(
     typeof window === 'undefined'
       ? new URL(path.join(baseUrlObj.pathname, jsonPath), baseUrlObj.origin)
       : new URL([baseUrlObj.pathname, jsonPath].join('/'), baseUrlObj.origin);
+  const start = performance.now();
+  console.debug(`[${url}] Sending request`);
   const response = await fetch(url.toString());
-
+  console.debug(
+    `[${url}] Headers received (${Number.toFixed(
+      performance.now() - start,
+    )}ms since request start)`,
+  );
   if (response?.ok) {
     const bodyText = await response.text();
+    console.debug(
+      `[${url}] Body read (${Number.toFixed(performance.now() - start)}ms since request start)`,
+    );
     try {
       const json = JSON.parse(bodyText);
+
+      console.debug(
+        `[${url}] Body parsed (${Number.toFixed(performance.now() - start)}ms since request start)`,
+      );
       return json as T;
     } catch (e) {
-      console.error(`Could not parse response for ${url}:`, bodyText);
+      console.error(`[${url}] Could not parse response:`, bodyText);
       throw e;
     }
   }
@@ -136,7 +149,7 @@ const fetchDefinitionGivenConfig = async <T>(
   if (response?.status === 404) {
     if (placeholder !== undefined) {
       // eslint-disable-next-line no-console
-      console.log(`Could not find definition for: ${url}. Using placeholder instead.`);
+      console.info(`[${url}] Could not find definition, using placeholder instead.`);
       return placeholder;
     }
   }
