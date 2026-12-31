@@ -3,7 +3,6 @@
     "name": "childIs",
     "label": "Child Is",
     "type": "select",
-    "isPII": false,
     "options": [
       {
         "value": "",
@@ -25,7 +24,8 @@
     "required": {
       "value": true,
       "message": "RequiredFieldError"
-    }
+    },
+    "isPII": false
   },
   {
     "name": "genderInput",
@@ -37,7 +37,6 @@
     "name": "gender",
     "label": "Child Gender",
     "type": "select",
-    "isPII": false,
     "options": [
       {
         "value": "",
@@ -67,13 +66,13 @@
     "required": {
       "value": true,
       "message": "RequiredFieldError"
-    }
+    },
+    "isPII": false
   },
   {
     "name": "ageRange",
     "label": "Child Age",
     "type": "select",
-    "isPII": false,
     "options": [
       {
         "value": "",
@@ -111,13 +110,13 @@
     "required": {
       "value": true,
       "message": "RequiredFieldError"
-    }
+    },
+    "isPII": false
   },
   {
     "name": "numberOfAdditionalVictims",
     "label": "Number of additional victims",
     "type": "select",
-    "isPII": false,
     "options": [
       {
         "value": "00",
@@ -143,7 +142,8 @@
         "value": "5+",
         "label": "5+"
       }
-    ]
+    ],
+    "isPII": false
   },
   {
     "name": "stateInput",
@@ -155,7 +155,6 @@
     "name": "state",
     "label": "Child State",
     "type": "select",
-    "isPII": false,
     "defaultOption": {
       "value": "Unknown",
       "label": ""
@@ -381,13 +380,13 @@
         "value": "N/A",
         "label": "N/A"
       }
-    ]
+    ],
+    "isPII": false
   },
   {
     "name": "country",
     "label": "Child Country",
     "type": "dependent-select",
-    "isPII": false,
     "dependsOn": "state",
     "defaultOption": {
       "value": "Unknown",
@@ -903,7 +902,7 @@
           "value": "Netherlands",
           "label": "Netherlands"
         },
-         {
+        {
           "value": "New Zealand",
           "label": "New Zealand"
         },
@@ -1188,13 +1187,13 @@
           "label": "Zimbabwe"
         }
       ]
-    }
+    },
+    "isPII": false
   },
   {
     "name": "safetyConcern",
     "label": "Safety Concern",
     "type": "select",
-    "isPII": false,
     "defaultOption": {
       "value": "",
       "label": ""
@@ -1228,13 +1227,13 @@
     "required": {
       "value": true,
       "message": "RequiredFieldError"
-    }
+    },
+    "isPII": false
   },
   {
     "name": "q1",
     "label": "Have you wished you were dead or wished you could go to sleep and not wake up?",
     "type": "dependent-select",
-    "isPII": false,
     "dependsOn": "safetyConcern",
     "defaultOption": {
       "value": "",
@@ -1251,20 +1250,20 @@
           "label": "No"
         }
       ]
-    }
+    },
+    "isPII": false
   },
   {
     "name": "q2",
     "label": "Have you actually had any thoughts of killing yourself?",
     "type": "dependent-select",
-    "isPII": false,
-    "dependsOn": "q1",
+    "dependsOn": "safetyConcern",
     "defaultOption": {
       "value": "",
       "label": ""
     },
     "options": {
-      "Yes": [
+      "Suicidal Ideation": [
         {
           "value": "Yes",
           "label": "Yes"
@@ -1274,13 +1273,13 @@
           "label": "No"
         }
       ]
-    }
+    },
+    "isPII": false
   },
   {
     "name": "q3",
     "label": "Have you been thinking about how you might do this?",
     "type": "dependent-select",
-    "isPII": false,
     "dependsOn": "q2",
     "defaultOption": {
       "value": "",
@@ -1297,14 +1296,14 @@
           "label": "No"
         }
       ]
-    }
+    },
+    "isPII": false
   },
   {
     "name": "q4",
     "label": "Have you had these thoughts and had some intention of acting on them?",
     "type": "dependent-select",
-    "isPII": false,
-    "dependsOn": "q3",
+    "dependsOn": "q2",
     "defaultOption": {
       "value": "",
       "label": ""
@@ -1320,14 +1319,14 @@
           "label": "No"
         }
       ]
-    }
+    },
+    "isPII": false
   },
   {
     "name": "q5",
     "label": "Have you started to work out or worked out the details of how to kill yourself? Did you intend to carry out this plan?",
     "type": "dependent-select",
-    "isPII": false,
-    "dependsOn": "q4",
+    "dependsOn": "q2",
     "defaultOption": {
       "value": "",
       "label": ""
@@ -1343,14 +1342,37 @@
           "label": "No"
         }
       ]
-    }
+    },
+    "isPII": false
   },
   {
     "name": "q6",
     "label": "Have you ever done anything, started to do anything, or prepared to do anything to end your life?",
     "type": "dependent-select",
-    "isPII": false,
-    "dependsOn": "q5",
+    "dependsOn": "safetyConcern",
+    "defaultOption": {
+      "value": "",
+      "label": ""
+    },
+    "options": {
+      "Suicidal Ideation": [
+        {
+          "value": "Yes",
+          "label": "Yes"
+        },
+        {
+          "value": "No",
+          "label": "No"
+        }
+      ]
+    },
+    "isPII": false
+  },
+  {
+    "name": "q7",
+    "label": "In the last 3 months, have you ever done anything, started to do anything, or prepared to do anything to end your life?",
+    "type": "dependent-select",
+    "dependsOn": "q6",
     "defaultOption": {
       "value": "",
       "label": ""
@@ -1365,43 +1387,28 @@
           "value": "No",
           "label": "No"
         }
+      ],
+      "No": [
+        {
+          "value": "Yes",
+          "label": "Yes"
+        },
+        {
+          "value": "No",
+          "label": "No"
+        }
       ]
-    }
-  },
-  {
-    "name": "q7",
-    "label": "In the last 3 months, have you ever done anything, started to do anything, or prepared to do anything to end your life?",
-    "type": "select",
-    "isPII": false,
-    "defaultOption": {
-      "value": "",
-      "label": ""
     },
-    "options": [
-      {
-        "value": "",
-        "label": ""
-      },
-      {
-        "value": "Yes",
-        "label": "Yes"
-      },
-      {
-        "value": "No",
-        "label": "No"
-      }
-    ]
+    "isPII": false
   },
   {
     "name": "riskLevel",
     "label": "Risk level",
     "type": "select",
-    "isPII": false,
     "defaultOption": {
       "value": "",
       "label": ""
     },
-
     "options": [
       {
         "value": "",
@@ -1419,13 +1426,13 @@
         "value": "High risk – Suicidal ideation with a plan and intent",
         "label": "High risk – Suicidal ideation with a plan and intent"
       }
-    ]
+    ],
+    "isPII": false
   },
   {
     "name": "cfSportLevel",
     "label": "CF - Sport Level",
     "type": "select",
-    "isPII": false,
     "options": [
       {
         "value": "N/A",
@@ -1467,13 +1474,13 @@
         "value": "Unknown",
         "label": "Unknown"
       }
-    ]
+    ],
+    "isPII": false
   },
   {
     "name": "cfSportPlayed",
     "label": "CF - Sport Played",
     "type": "select",
-    "isPII": false,
     "options": [
       {
         "value": "N/A",
@@ -1587,6 +1594,7 @@
         "value": "Other",
         "label": "Other"
       }
-    ]
+    ],
+    "isPII": false
   }
 ]
