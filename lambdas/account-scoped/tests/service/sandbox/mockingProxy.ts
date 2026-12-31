@@ -69,9 +69,14 @@ export async function start(allowPassThrough = false): Promise<void> {
     allowH2: true,
   });
   setGlobalDispatcher(fetchDispatcher);
+  // Node's bundled Undici uses the legacy dispatcher API; Undici 8 installs a wrapper for it.
+  const legacyDispatcher = Reflect.get(
+    globalThis,
+    Symbol.for('undici.globalDispatcher.1'),
+  ) as NonNullable<RequestInit['dispatcher']>;
   originalFetch = global.fetch;
   global.fetch = (url, init) =>
-    originalFetch(url, { ...init, dispatcher: fetchDispatcher });
+    originalFetch(url, { ...init, dispatcher: legacyDispatcher });
 }
 
 export async function stop(): Promise<void> {
