@@ -124,20 +124,20 @@ const fetchDefinitionGivenConfig = async <T>(
   console.debug(`[${url}] Sending request`);
   const response = await fetch(url.toString());
   console.debug(
-    `[${url}] Headers received (${Number.toFixed(
-      performance.now() - start,
-    )}ms since request start)`,
+    `[${url}] Headers received (${(
+      performance.now() - start
+    ).toFixed(2)}ms since request start)`,
   );
   if (response?.ok) {
     const bodyText = await response.text();
     console.debug(
-      `[${url}] Body read (${Number.toFixed(performance.now() - start)}ms since request start)`,
+      `[${url}] Body read (${(performance.now() - start).toFixed(2)}ms since request start)`,
     );
     try {
       const json = JSON.parse(bodyText);
 
       console.debug(
-        `[${url}] Body parsed (${Number.toFixed(performance.now() - start)}ms since request start)`,
+        `[${url}] Body parsed (${(performance.now() - start).toFixed(2)}ms since request start)`,
       );
       return json as T;
     } catch (e) {
