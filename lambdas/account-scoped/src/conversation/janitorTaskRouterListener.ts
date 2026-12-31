@@ -97,11 +97,6 @@ const isCleanupCustomChannel = async (
   );
 };
 
-const wait = (ms: number): Promise<void> =>
-  new Promise(resolve => {
-    setTimeout(resolve, ms);
-  });
-
 const janitorHandler: TaskRouterEventHandler = async (
   event: EventFields,
   accountSid: AccountSID,
@@ -141,8 +136,6 @@ const janitorHandler: TaskRouterEventHandler = async (
     const { channelSid, conversationSid } = taskAttributes;
 
     if (isCleanupBotCapture(eventType, taskAttributes)) {
-      await wait(3000);
-
       await chatChannelJanitor(accountSid, {
         channelSid: channelSid as ChatChannelSID,
         conversationSid: conversationSid as ConversationSID,
